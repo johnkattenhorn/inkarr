@@ -1,5 +1,7 @@
 using Inkarr.Infrastructure.Acquisition;
 using Inkarr.Infrastructure.Catalog;
+using Inkarr.Infrastructure.Downloads;
+using Inkarr.Infrastructure.Indexers;
 using Inkarr.Infrastructure.Library;
 using Inkarr.Infrastructure.Persistence;
 using Inkarr.Infrastructure.Security;
@@ -37,11 +39,30 @@ public static class InfrastructureServiceCollectionExtensions
         services.AddSingleton<ITokenGenerator, RandomTokenGenerator>();
         services.AddSingleton<IRateLimiter, InMemoryRateLimiter>();
         services.AddSingleton<IOidcClient, OidcClient>();
+        AddExternalClients(services);
+
+        services.AddDbContext<InkarrDbContext>(options => options.UseSqlite(builder.ConnectionString));
+        services.AddHealthChecks().AddDbContextCheck<InkarrDbContext>("database", tags: ["ready"]);
+
+        return services;
+    }
+
+    private static void AddExternalClients(IServiceCollection services)
+    {
         services.AddSingleton<HardcoverCatalogClient>();
         services.AddSingleton<OpenLibraryCatalogClient>();
         services.AddSingleton<GoogleBooksCatalogClient>();
         services.AddSingleton<ICatalogService, CompositeCatalogService>();
         services.AddSingleton<IChaptarrClient, ChaptarrClient>();
+        services.AddSingleton<ProwlarrIndexerClient>();
+        services.AddSingleton<NewznabIndexerClient>();
+        services.AddSingleton<IIndexerService, CompositeIndexerService>();
+        services.AddSingleton<IDownloadClientAdapter, SabnzbdDownloadClient>();
+        services.AddSingleton<IDownloadClientAdapter, QBittorrentDownloadClient>();
+        services.AddSingleton<IDownloadClientAdapter, NzbgetDownloadClient>();
+        services.AddSingleton<IDownloadClientAdapter, TransmissionDownloadClient>();
+        services.AddSingleton<IDownloadClientAdapter, DelugeDownloadClient>();
+        services.AddSingleton<IDownloadClientRouter, DownloadClientRouter>();
         services.AddSingleton<BookLoreLibraryClient>();
         services.AddSingleton<AudiobookshelfLibraryClient>();
         services.AddSingleton<ILibraryService, CompositeLibraryService>();
@@ -51,13 +72,15 @@ public static class InfrastructureServiceCollectionExtensions
         services.AddHttpClient(OpenLibraryCatalogClient.HttpClientName, static c => c.Timeout = TimeSpan.FromSeconds(20));
         services.AddHttpClient(GoogleBooksCatalogClient.HttpClientName, static c => c.Timeout = TimeSpan.FromSeconds(20));
         services.AddHttpClient(ChaptarrClient.HttpClientName, static c => c.Timeout = TimeSpan.FromSeconds(45));
+        services.AddHttpClient(ProwlarrIndexerClient.HttpClientName, static c => c.Timeout = TimeSpan.FromSeconds(30));
+        services.AddHttpClient(NewznabIndexerClient.HttpClientName, static c => c.Timeout = TimeSpan.FromSeconds(30));
+        services.AddHttpClient(SabnzbdDownloadClient.HttpClientName, static c => c.Timeout = TimeSpan.FromSeconds(20));
+        services.AddHttpClient(QBittorrentDownloadClient.HttpClientName, static c => c.Timeout = TimeSpan.FromSeconds(20));
+        services.AddHttpClient(NzbgetDownloadClient.HttpClientName, static c => c.Timeout = TimeSpan.FromSeconds(20));
+        services.AddHttpClient(TransmissionDownloadClient.HttpClientName, static c => c.Timeout = TimeSpan.FromSeconds(20));
+        services.AddHttpClient(DelugeDownloadClient.HttpClientName, static c => c.Timeout = TimeSpan.FromSeconds(20));
         services.AddHttpClient(BookLoreLibraryClient.HttpClientName, static c => c.Timeout = TimeSpan.FromSeconds(15));
         services.AddHttpClient(AudiobookshelfLibraryClient.HttpClientName, static c => c.Timeout = TimeSpan.FromSeconds(15));
-
-        services.AddDbContext<InkarrDbContext>(options => options.UseSqlite(builder.ConnectionString));
-        services.AddHealthChecks().AddDbContextCheck<InkarrDbContext>("database", tags: ["ready"]);
-
-        return services;
     }
 
     public static async Task InitializeDatabaseAsync(this IServiceProvider services, CancellationToken cancellationToken)
@@ -65,6 +88,7 @@ public static class InfrastructureServiceCollectionExtensions
         await using var scope = services.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<InkarrDbContext>();
         await db.Database.EnsureCreatedAsync(cancellationToken);
+        await SqliteSchemaUpgrader.ApplyIncrementalSchemaAsync(db, cancellationToken);
         await db.Database.ExecuteSqlRawAsync("PRAGMA journal_mode=WAL;", cancellationToken);
     }
 }

@@ -38,6 +38,30 @@ internal static class IntegrationSettingsEndpoints
             .WithName("TestLibraryConnection")
             .WithSummary("Tests connectivity to the selected eBook library provider.");
 
+        group.MapGet("/indexers", HandleGetIndexersAsync)
+            .WithName("GetIndexerSettings")
+            .WithSummary("Returns Prowlarr and Newznab indexer settings with API keys masked.");
+
+        group.MapPut("/indexers", HandleUpdateIndexersAsync)
+            .WithName("UpdateIndexerSettings")
+            .WithSummary("Updates Prowlarr and Newznab indexer settings.");
+
+        group.MapPost("/indexers/test", HandleTestIndexerAsync)
+            .WithName("TestIndexerConnection")
+            .WithSummary("Tests connectivity to Prowlarr or a Newznab indexer.");
+
+        group.MapGet("/downloads", HandleGetDownloadClientsAsync)
+            .WithName("GetDownloadClientSettings")
+            .WithSummary("Returns SABnzbd, qBittorrent, NZBGet, Transmission, and Deluge settings with secrets masked.");
+
+        group.MapPut("/downloads", HandleUpdateDownloadClientAsync)
+            .WithName("UpdateDownloadClientSettings")
+            .WithSummary("Updates a single download client configuration.");
+
+        group.MapPost("/downloads/test", HandleTestDownloadClientAsync)
+            .WithName("TestDownloadClientConnection")
+            .WithSummary("Tests connectivity to a configured download client.");
+
         return app;
     }
 
@@ -90,6 +114,58 @@ internal static class IntegrationSettingsEndpoints
         CancellationToken cancellationToken) =>
         (await handler.HandleAsync(body, cancellationToken))
             .Match<Results<Ok<TestLibraryConnection.Response>, ProblemHttpResult>>(
+                static ok => TypedResults.Ok(ok),
+                static errors => errors.ToProblem());
+
+    private static async Task<Results<Ok<GetIndexerSettings.Response>, ProblemHttpResult>> HandleGetIndexersAsync(
+        IHandler<GetIndexerSettings.Request, GetIndexerSettings.Response> handler,
+        CancellationToken cancellationToken) =>
+        (await handler.HandleAsync(new GetIndexerSettings.Request(), cancellationToken))
+            .Match<Results<Ok<GetIndexerSettings.Response>, ProblemHttpResult>>(
+                static ok => TypedResults.Ok(ok),
+                static errors => errors.ToProblem());
+
+    private static async Task<Results<Ok<UpdateIndexerSettings.Response>, ProblemHttpResult>> HandleUpdateIndexersAsync(
+        UpdateIndexerSettings.Request body,
+        IHandler<UpdateIndexerSettings.Request, UpdateIndexerSettings.Response> handler,
+        CancellationToken cancellationToken) =>
+        (await handler.HandleAsync(body, cancellationToken))
+            .Match<Results<Ok<UpdateIndexerSettings.Response>, ProblemHttpResult>>(
+                static ok => TypedResults.Ok(ok),
+                static errors => errors.ToProblem());
+
+    private static async Task<Results<Ok<TestIndexerConnection.Response>, ProblemHttpResult>> HandleTestIndexerAsync(
+        TestIndexerConnection.Request body,
+        IHandler<TestIndexerConnection.Request, TestIndexerConnection.Response> handler,
+        CancellationToken cancellationToken) =>
+        (await handler.HandleAsync(body, cancellationToken))
+            .Match<Results<Ok<TestIndexerConnection.Response>, ProblemHttpResult>>(
+                static ok => TypedResults.Ok(ok),
+                static errors => errors.ToProblem());
+
+    private static async Task<Results<Ok<GetDownloadClientSettings.Response>, ProblemHttpResult>> HandleGetDownloadClientsAsync(
+        IHandler<GetDownloadClientSettings.Request, GetDownloadClientSettings.Response> handler,
+        CancellationToken cancellationToken) =>
+        (await handler.HandleAsync(new GetDownloadClientSettings.Request(), cancellationToken))
+            .Match<Results<Ok<GetDownloadClientSettings.Response>, ProblemHttpResult>>(
+                static ok => TypedResults.Ok(ok),
+                static errors => errors.ToProblem());
+
+    private static async Task<Results<Ok<UpdateDownloadClientSettings.Response>, ProblemHttpResult>> HandleUpdateDownloadClientAsync(
+        UpdateDownloadClientSettings.Request body,
+        IHandler<UpdateDownloadClientSettings.Request, UpdateDownloadClientSettings.Response> handler,
+        CancellationToken cancellationToken) =>
+        (await handler.HandleAsync(body, cancellationToken))
+            .Match<Results<Ok<UpdateDownloadClientSettings.Response>, ProblemHttpResult>>(
+                static ok => TypedResults.Ok(ok),
+                static errors => errors.ToProblem());
+
+    private static async Task<Results<Ok<TestDownloadClientConnection.Response>, ProblemHttpResult>> HandleTestDownloadClientAsync(
+        TestDownloadClientConnection.Request body,
+        IHandler<TestDownloadClientConnection.Request, TestDownloadClientConnection.Response> handler,
+        CancellationToken cancellationToken) =>
+        (await handler.HandleAsync(body, cancellationToken))
+            .Match<Results<Ok<TestDownloadClientConnection.Response>, ProblemHttpResult>>(
                 static ok => TypedResults.Ok(ok),
                 static errors => errors.ToProblem());
 }

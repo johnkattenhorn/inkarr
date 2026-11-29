@@ -12,6 +12,17 @@ internal static class RequestEndpoints
 {
     internal sealed record CreateRequestBody(string BookRef, EbookFormat PreferredFormat = EbookFormat.Epub);
 
+    internal sealed record CreateManualRequestBody(
+        string Title,
+        string PrimaryAuthor,
+        string? Isbn13,
+        EbookFormat PreferredFormat = EbookFormat.Epub);
+
+    internal sealed record GrabReleaseBody(
+        string Protocol,
+        string DownloadAddress,
+        string ReleaseTitle);
+
     public static IEndpointRouteBuilder MapRequestEndpoints(this IEndpointRouteBuilder app)
     {
         var group = app.MapGroup("/api/requests")
@@ -25,6 +36,20 @@ internal static class RequestEndpoints
         group.MapPost("/", HandleCreateAsync)
             .WithName("CreateBookRequest")
             .WithSummary("Creates a new eBook request (auto-dispatches when auto-approved).");
+
+        group.MapPost("/manual", HandleCreateManualAsync)
+            .WithName("CreateManualBookRequest")
+            .WithSummary("Creates a manual eBook request for a title absent from catalogs.");
+
+        group.MapGet("/{id:guid}/releases", HandleSearchReleasesAsync)
+            .AddEndpointFilter<RequireManageRequestsFilter>()
+            .WithName("SearchRequestReleases")
+            .WithSummary("Searches Prowlarr and Newznab for scored eBook releases matching a request.");
+
+        group.MapPost("/{id:guid}/grab", HandleGrabReleaseAsync)
+            .AddEndpointFilter<RequireManageRequestsFilter>()
+            .WithName("GrabRelease")
+            .WithSummary("Sends a selected release to an enabled Usenet or Torrent download client.");
 
         group.MapPost("/{id:guid}/approve", HandleApproveAsync)
             .AddEndpointFilter<RequireManageRequestsFilter>()
@@ -86,6 +111,67 @@ internal static class RequestEndpoints
         return (await handler.HandleAsync(req, cancellationToken))
             .Match<Results<Created<CreateBookRequest.Response>, ProblemHttpResult>>(
                 static created => TypedResults.Created($"/api/requests/{created.Request.Id}", created),
+                static errors => errors.ToProblem());
+    }
+
+    private static async Task<Results<Created<CreateManualBookRequest.Response>, ProblemHttpResult>> HandleCreateManualAsync(
+        CreateManualRequestBody body,
+        HttpContext httpContext,
+        IHandler<CreateManualBookRequest.Request, CreateManualBookRequest.Response> handler,
+        CancellationToken cancellationToken)
+    {
+        var actor = SessionCookieHelper.GetCurrentUser(httpContext);
+        if (actor is null)
+        {
+            return TypedResults.Problem("Unauthorized.", statusCode: StatusCodes.Status401Unauthorized);
+        }
+
+        var req = new CreateManualBookRequest.Request(actor, body.Title, body.PrimaryAuthor, body.Isbn13, body.PreferredFormat);
+        return (await handler.HandleAsync(req, cancellationToken))
+            .Match<Results<Created<CreateManualBookRequest.Response>, ProblemHttpResult>>(
+                static created => TypedResults.Created($"/api/requests/{created.Request.Id}", created),
+                static errors => errors.ToProblem());
+    }
+
+    private static async Task<Results<Ok<SearchRequestReleases.Response>, ProblemHttpResult>> HandleSearchReleasesAsync(
+        Guid id,
+        string? q,
+        IHandler<SearchRequestReleases.Request, SearchRequestReleases.Response> handler,
+        CancellationToken cancellationToken)
+    {
+        if (!RequestId.TryFrom(id, out var requestId))
+        {
+            return TypedResults.Problem("Invalid request ID.", statusCode: StatusCodes.Status400BadRequest);
+        }
+
+        return (await handler.HandleAsync(new SearchRequestReleases.Request(requestId, q), cancellationToken))
+            .Match<Results<Ok<SearchRequestReleases.Response>, ProblemHttpResult>>(
+                static ok => TypedResults.Ok(ok),
+                static errors => errors.ToProblem());
+    }
+
+    private static async Task<Results<Ok<GrabRelease.Response>, ProblemHttpResult>> HandleGrabReleaseAsync(
+        Guid id,
+        GrabReleaseBody body,
+        HttpContext httpContext,
+        IHandler<GrabRelease.Request, GrabRelease.Response> handler,
+        CancellationToken cancellationToken)
+    {
+        var actor = SessionCookieHelper.GetCurrentUser(httpContext);
+        if (actor is null)
+        {
+            return TypedResults.Problem("Unauthorized.", statusCode: StatusCodes.Status401Unauthorized);
+        }
+
+        if (!RequestId.TryFrom(id, out var requestId))
+        {
+            return TypedResults.Problem("Invalid request ID.", statusCode: StatusCodes.Status400BadRequest);
+        }
+
+        var req = new GrabRelease.Request(requestId, actor, body.Protocol, body.DownloadAddress, body.ReleaseTitle);
+        return (await handler.HandleAsync(req, cancellationToken))
+            .Match<Results<Ok<GrabRelease.Response>, ProblemHttpResult>>(
+                static ok => TypedResults.Ok(ok),
                 static errors => errors.ToProblem());
     }
 

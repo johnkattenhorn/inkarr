@@ -33,4 +33,31 @@ internal sealed class SafeFilePathTests
 
         await Assert.That(result.IsError).IsTrue();
     }
+
+    [Test]
+    [Arguments("../../etc", "../passwd", ".epub")]
+    [Arguments("Author: With/Slashes*", "Book? <Title>", "EPUB")]
+    [Arguments("...", "..", ".pdf")]
+    public async Task BuildImportTarget_sanitizes_untrusted_author_and_title_within_root(
+        string author,
+        string title,
+        string extension)
+    {
+        var result = SafeFilePath.BuildImportTarget(Root, author, title, extension);
+
+        await Assert.That(result.IsError).IsFalse();
+        await Assert.That(result.Value.StartsWith(Path.GetFullPath(Root) + Path.DirectorySeparatorChar, StringComparison.Ordinal)).IsTrue();
+        await Assert.That(result.Value).DoesNotContain("..");
+    }
+
+    [Test]
+    [Arguments(".exe")]
+    [Arguments(".mp3")]
+    [Arguments(".m4b")]
+    public async Task BuildImportTarget_rejects_non_ebook_extensions(string extension)
+    {
+        var result = SafeFilePath.BuildImportTarget(Root, "Frank Herbert", "Dune", extension);
+
+        await Assert.That(result.IsError).IsTrue();
+    }
 }

@@ -8,6 +8,8 @@ using Inkarr.Features.Auth;
 using Inkarr.Features.Requests;
 using Inkarr.Infrastructure.Acquisition;
 using Inkarr.Infrastructure.Catalog;
+using Inkarr.Infrastructure.Downloads;
+using Inkarr.Infrastructure.Indexers;
 using Inkarr.Infrastructure.Library;
 using Inkarr.Infrastructure.Persistence;
 using Inkarr.Infrastructure.Security;
@@ -45,11 +47,11 @@ internal sealed class RequestsAndChaptarrTests : IAsyncDisposable
 
         var probe = new IntegrationProbe();
         using var http = new StubHttpMessageHandler(probe.HandleAsync);
-        var (catalog, chaptarr, library) = CreateServices(http);
+        var (catalog, chaptarr, indexers, downloadClients, library) = CreateServices(http);
         var secrets = new PassThroughSecrets();
         var libPathOpts = new LibraryPathOptions(_libraryDir);
 
-        var createHandler = new CreateBookRequest.Handler(db, secrets, catalog, chaptarr, library, libPathOpts, _clock);
+        var createHandler = new CreateBookRequest.Handler(db, secrets, catalog, chaptarr, indexers, downloadClients, library, libPathOpts, _clock);
         var created = await createHandler.HandleAsync(
             new CreateBookRequest.Request(UserSummary.From(user), BookRef.From("hc:427390"), EbookFormat.Epub),
             CancellationToken.None);
@@ -63,7 +65,7 @@ internal sealed class RequestsAndChaptarrTests : IAsyncDisposable
         await Assert.That(probe.PostedBookBody!).Contains("\"audiobookMonitored\":false");
         await Assert.That(probe.PostedBookBody!).Contains("\"mediaType\":\"ebook\"");
 
-        var pollHandler = new PollActiveRequests.Handler(db, secrets, chaptarr, library, libPathOpts, _clock);
+        var pollHandler = new PollActiveRequests.Handler(db, secrets, chaptarr, indexers, downloadClients, library, libPathOpts, _clock);
         var polled = await pollHandler.HandleAsync(new PollActiveRequests.Request(), CancellationToken.None);
 
         await Assert.That(polled.IsError).IsFalse();
@@ -117,7 +119,12 @@ internal sealed class RequestsAndChaptarrTests : IAsyncDisposable
         return user;
     }
 
-    private (CompositeCatalogService Catalog, ChaptarrClient Chaptarr, CompositeLibraryService Library) CreateServices(HttpMessageHandler http)
+    private (
+        CompositeCatalogService Catalog,
+        ChaptarrClient Chaptarr,
+        CompositeIndexerService Indexers,
+        DownloadClientRouter DownloadClients,
+        CompositeLibraryService Library) CreateServices(HttpMessageHandler http)
     {
         var factory = new SingleHandlerHttpClientFactory(http);
         var catalog = new CompositeCatalogService(
@@ -126,11 +133,20 @@ internal sealed class RequestsAndChaptarrTests : IAsyncDisposable
             new GoogleBooksCatalogClient(factory),
             _cache);
         var chaptarr = new ChaptarrClient(factory);
+        var indexers = new CompositeIndexerService(new ProwlarrIndexerClient(factory), new NewznabIndexerClient(factory));
+        var downloadClients = new DownloadClientRouter(
+        [
+            new SabnzbdDownloadClient(factory),
+            new QBittorrentDownloadClient(factory),
+            new NzbgetDownloadClient(factory),
+            new TransmissionDownloadClient(factory),
+            new DelugeDownloadClient(factory),
+        ]);
         var library = new CompositeLibraryService(
             new BookLoreLibraryClient(factory),
             new AudiobookshelfLibraryClient(factory),
             _cache);
-        return (catalog, chaptarr, library);
+        return (catalog, chaptarr, indexers, downloadClients, library);
     }
 
     private async Task<InkarrDbContext> CreateContextAsync()

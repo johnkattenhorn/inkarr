@@ -192,6 +192,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/requests/manual": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Creates a manual eBook request for a title absent from catalogs. */
+        post: operations["CreateManualBookRequest"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/requests/{id}/releases": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Searches Prowlarr and Newznab for scored eBook releases matching a request. */
+        get: operations["SearchRequestReleases"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/requests/{id}/grab": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Sends a selected release to an enabled Usenet or Torrent download client. */
+        post: operations["GrabRelease"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/requests/{id}/approve": {
         parameters: {
             query?: never;
@@ -504,6 +555,76 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/settings/indexers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Returns Prowlarr and Newznab indexer settings with API keys masked. */
+        get: operations["GetIndexerSettings"];
+        /** Updates Prowlarr and Newznab indexer settings. */
+        put: operations["UpdateIndexerSettings"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/settings/indexers/test": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Tests connectivity to Prowlarr or a Newznab indexer. */
+        post: operations["TestIndexerConnection"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/settings/downloads": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Returns SABnzbd, qBittorrent, NZBGet, Transmission, and Deluge settings with secrets masked. */
+        get: operations["GetDownloadClientSettings"];
+        /** Updates a single download client configuration. */
+        put: operations["UpdateDownloadClientSettings"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/settings/downloads/test": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Tests connectivity to a configured download client. */
+        post: operations["TestDownloadClientConnection"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -589,6 +710,9 @@ export interface components {
             /** Format: int32 */
             maxUses: null | number;
         };
+        CreateManualBookRequestResponse: {
+            request: components["schemas"]["RequestDto"];
+        };
         DeclineBookRequestResponse: {
             request: components["schemas"]["RequestDto"];
         };
@@ -597,6 +721,23 @@ export interface components {
         };
         DeleteUserResponse: {
             deleted: boolean;
+        };
+        DownloadClientDto: {
+            clientKind: string;
+            protocol: string;
+            enabled: boolean;
+            /** Format: int32 */
+            priority: number;
+            serverAddress: string;
+            username: string;
+            hasSecret: boolean;
+            category: string;
+            pathFrom: string;
+            pathTo: string;
+        };
+        DownloadClientTestResult: {
+            clientKind: string;
+            summary: string;
         };
         /** @enum {unknown} */
         EbookFormat: "Any" | "Epub" | "Kepub" | "Azw3" | "Mobi" | "Pdf";
@@ -636,6 +777,23 @@ export interface components {
             primaryProvider: string;
             rows: components["schemas"]["GetDiscoverRowsDiscoverRowDto"][];
         };
+        GetDownloadClientSettingsResponse: {
+            clients: components["schemas"]["DownloadClientDto"][];
+        };
+        GetIndexerSettingsResponse: {
+            prowlarrEnabled: boolean;
+            prowlarrAddress: string;
+            hasProwlarrApiKey: boolean;
+            prowlarrCategories: string;
+            newznabEnabled: boolean;
+            newznabAddress: string;
+            hasNewznabApiKey: boolean;
+            newznabCategories: string;
+            autoPickEnabled: boolean;
+            requireAuthor: boolean;
+            /** Format: int32 */
+            minAutoScore: number;
+        };
         GetInviteInfoResponse: {
             valid: boolean;
             label: string;
@@ -672,6 +830,15 @@ export interface components {
             buttonLabel: string;
             hidePasswordForm: boolean;
             autoLaunch: boolean;
+        };
+        GrabReleaseResponse: {
+            request: components["schemas"]["RequestDto"];
+        };
+        IndexerTestResult: {
+            provider: string;
+            summary: string;
+            /** Format: int32 */
+            sampleCount: number;
         };
         InviteEndpointsCreateInviteBody: {
             label: null | string;
@@ -755,17 +922,55 @@ export interface components {
             /** Format: date-time */
             updatedAt: string;
         };
+        RequestEndpointsCreateManualRequestBody: {
+            title: string;
+            primaryAuthor: string;
+            isbn13: null | string;
+            preferredFormat?: components["schemas"]["EbookFormat"];
+        };
         RequestEndpointsCreateRequestBody: {
             bookRef: string;
             preferredFormat?: components["schemas"]["EbookFormat"];
+        };
+        RequestEndpointsGrabReleaseBody: {
+            protocol: string;
+            downloadAddress: string;
+            releaseTitle: string;
         };
         /** Format: uuid */
         RequestId: null | string;
         RevokeInviteResponse: {
             revoked: boolean;
         };
+        ScoredRelease: {
+            releaseKey: string;
+            title: string;
+            indexer: string;
+            protocol: string;
+            /** Format: uri */
+            downloadUri: string;
+            /** Format: uri */
+            infoUri: null | string;
+            /** Format: int64 */
+            sizeBytes: number;
+            /** Format: int32 */
+            seeders: null | number;
+            /** Format: date-time */
+            publishDate: null | string;
+            /** Format: int32 */
+            score: number;
+            autoPickAllowed: boolean;
+            positiveSignals: string[];
+            negativeSignals: string[];
+        };
         SearchBooksResponse: {
             items: components["schemas"]["CatalogBookDto"][];
+        };
+        SearchRequestReleasesResponse: {
+            query: string;
+            hasUsenetClient: boolean;
+            hasTorrentClient: boolean;
+            releases: components["schemas"]["ScoredRelease"][];
         };
         SetupOwnerRequest: {
             username: string;
@@ -779,11 +984,30 @@ export interface components {
         TestChaptarrConnectionResponse: {
             result: components["schemas"]["ChaptarrTestResult"];
         };
+        TestDownloadClientConnectionRequest: {
+            clientKind: string;
+            serverAddress: string;
+            username: string;
+            secret: null | string;
+            category: string;
+        };
+        TestDownloadClientConnectionResponse: {
+            result: components["schemas"]["DownloadClientTestResult"];
+        };
         TestHardcoverConnectionRequest: {
             token: null | string;
         };
         TestHardcoverConnectionResponse: {
             username: string;
+        };
+        TestIndexerConnectionRequest: {
+            provider: string;
+            serverAddress: string;
+            apiKey: null | string;
+            categories: string;
+        };
+        TestIndexerConnectionResponse: {
+            result: components["schemas"]["IndexerTestResult"];
         };
         TestLibraryConnectionRequest: {
             provider: string;
@@ -830,6 +1054,41 @@ export interface components {
         };
         UpdateChaptarrSettingsResponse: {
             settings: components["schemas"]["GetChaptarrSettingsResponse"];
+        };
+        UpdateDownloadClientSettingsRequest: {
+            clientKind: string;
+            enabled: boolean;
+            /** Format: int32 */
+            priority: number;
+            serverAddress: string;
+            username: string;
+            secret: null | string;
+            clearSecret: boolean;
+            category: string;
+            pathFrom: string;
+            pathTo: string;
+        };
+        UpdateDownloadClientSettingsResponse: {
+            client: components["schemas"]["DownloadClientDto"];
+        };
+        UpdateIndexerSettingsRequest: {
+            prowlarrEnabled: boolean;
+            prowlarrAddress: string;
+            prowlarrApiKey: null | string;
+            clearProwlarrApiKey: boolean;
+            prowlarrCategories: string;
+            newznabEnabled: boolean;
+            newznabAddress: string;
+            newznabApiKey: null | string;
+            clearNewznabApiKey: boolean;
+            newznabCategories: string;
+            autoPickEnabled: boolean;
+            requireAuthor: boolean;
+            /** Format: int32 */
+            minAutoScore: number;
+        };
+        UpdateIndexerSettingsResponse: {
+            settings: components["schemas"]["GetIndexerSettingsResponse"];
         };
         UpdateLibrarySettingsRequest: {
             provider: string;
@@ -1155,6 +1414,80 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CreateBookRequestResponse"];
+                };
+            };
+        };
+    };
+    CreateManualBookRequest: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RequestEndpointsCreateManualRequestBody"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CreateManualBookRequestResponse"];
+                };
+            };
+        };
+    };
+    SearchRequestReleases: {
+        parameters: {
+            query?: {
+                q?: string;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SearchRequestReleasesResponse"];
+                };
+            };
+        };
+    };
+    GrabRelease: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RequestEndpointsGrabReleaseBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GrabReleaseResponse"];
                 };
             };
         };
@@ -1695,6 +2028,142 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TestLibraryConnectionResponse"];
+                };
+            };
+        };
+    };
+    GetIndexerSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GetIndexerSettingsResponse"];
+                };
+            };
+        };
+    };
+    UpdateIndexerSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateIndexerSettingsRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UpdateIndexerSettingsResponse"];
+                };
+            };
+        };
+    };
+    TestIndexerConnection: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TestIndexerConnectionRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TestIndexerConnectionResponse"];
+                };
+            };
+        };
+    };
+    GetDownloadClientSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GetDownloadClientSettingsResponse"];
+                };
+            };
+        };
+    };
+    UpdateDownloadClientSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateDownloadClientSettingsRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UpdateDownloadClientSettingsResponse"];
+                };
+            };
+        };
+    };
+    TestDownloadClientConnection: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TestDownloadClientConnectionRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TestDownloadClientConnectionResponse"];
                 };
             };
         };

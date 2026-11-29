@@ -55,6 +55,8 @@ public sealed class BookRequest
     public string? LibraryLink { get; private set; }
     public string? ImportedFilePath { get; private set; }
     public DateTimeOffset? LastProgressAt { get; private set; }
+    public int RetryCount { get; private set; }
+    public DateTimeOffset? NextRetryAt { get; private set; }
     public DateTimeOffset CreatedAt { get; private set; }
     public DateTimeOffset UpdatedAt { get; private set; }
 
@@ -114,6 +116,8 @@ public sealed class BookRequest
         Eta = null;
         IsStalled = false;
         MessageCode = null;
+        RetryCount = 0;
+        NextRetryAt = null;
         UpdatedAt = now;
         return Result.Success;
     }
@@ -129,6 +133,8 @@ public sealed class BookRequest
         DecidedBy = managerId;
         MessageCode = null;
         IsStalled = false;
+        RetryCount = 0;
+        NextRetryAt = null;
         UpdatedAt = now;
         return Result.Success;
     }
@@ -142,6 +148,7 @@ public sealed class BookRequest
 
         Status = RequestStatus.Declined;
         DecidedBy = managerId;
+        NextRetryAt = null;
         UpdatedAt = now;
         return Result.Success;
     }
@@ -156,6 +163,7 @@ public sealed class BookRequest
         IsStalled = false;
         MessageCode = messageCode;
         LastProgressAt = now;
+        NextRetryAt = null;
         UpdatedAt = now;
     }
 
@@ -166,10 +174,14 @@ public sealed class BookRequest
             LastProgressAt = now;
         }
 
+        var timedOutStall = LastProgressAt is not null
+            && now - LastProgressAt.Value >= TimeSpan.FromMinutes(30)
+            && progress <= Progress;
+
         Progress = Math.Clamp(progress, 0, 100);
         Eta = eta;
         MessageCode = messageCode;
-        IsStalled = stalled;
+        IsStalled = stalled || timedOutStall;
         UpdatedAt = now;
     }
 
@@ -180,6 +192,7 @@ public sealed class BookRequest
         Eta = null;
         IsStalled = false;
         MessageCode = messageCode;
+        ScheduleNextRetry(now);
         UpdatedAt = now;
     }
 
@@ -190,6 +203,17 @@ public sealed class BookRequest
         Eta = null;
         IsStalled = false;
         MessageCode = messageCode;
+        ScheduleNextRetry(now);
+        UpdatedAt = now;
+    }
+
+    public void BeginAutomaticRetry(DateTimeOffset now)
+    {
+        RetryCount++;
+        Status = RequestStatus.Searching;
+        NextRetryAt = null;
+        IsStalled = false;
+        MessageCode = null;
         UpdatedAt = now;
     }
 
@@ -200,9 +224,21 @@ public sealed class BookRequest
         Eta = null;
         IsStalled = false;
         MessageCode = null;
+        NextRetryAt = null;
         LibraryItemId = libraryItemId;
         LibraryLink = libraryLink;
         ImportedFilePath = importedFilePath;
         UpdatedAt = now;
+    }
+
+    private void ScheduleNextRetry(DateTimeOffset now)
+    {
+        NextRetryAt = RetryCount switch
+        {
+            0 => now.AddHours(1),
+            1 => now.AddHours(6),
+            2 => now.AddHours(24),
+            _ => null,
+        };
     }
 }

@@ -362,6 +362,118 @@
         }
       }
     },
+    "/api/requests/manual": {
+      "post": {
+        "tags": [
+          "Requests"
+        ],
+        "summary": "Creates a manual eBook request for a title absent from catalogs.",
+        "operationId": "CreateManualBookRequest",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RequestEndpointsCreateManualRequestBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreateManualBookRequestResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/requests/{id}/releases": {
+      "get": {
+        "tags": [
+          "Requests"
+        ],
+        "summary": "Searches Prowlarr and Newznab for scored eBook releases matching a request.",
+        "operationId": "SearchRequestReleases",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SearchRequestReleasesResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/requests/{id}/grab": {
+      "post": {
+        "tags": [
+          "Requests"
+        ],
+        "summary": "Sends a selected release to an enabled Usenet or Torrent download client.",
+        "operationId": "GrabRelease",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RequestEndpointsGrabReleaseBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GrabReleaseResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/requests/{id}/approve": {
       "post": {
         "tags": [
@@ -1053,6 +1165,168 @@
           }
         }
       }
+    },
+    "/api/settings/indexers": {
+      "get": {
+        "tags": [
+          "Settings"
+        ],
+        "summary": "Returns Prowlarr and Newznab indexer settings with API keys masked.",
+        "operationId": "GetIndexerSettings",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GetIndexerSettingsResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Settings"
+        ],
+        "summary": "Updates Prowlarr and Newznab indexer settings.",
+        "operationId": "UpdateIndexerSettings",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateIndexerSettingsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UpdateIndexerSettingsResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/settings/indexers/test": {
+      "post": {
+        "tags": [
+          "Settings"
+        ],
+        "summary": "Tests connectivity to Prowlarr or a Newznab indexer.",
+        "operationId": "TestIndexerConnection",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TestIndexerConnectionRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TestIndexerConnectionResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/settings/downloads": {
+      "get": {
+        "tags": [
+          "Settings"
+        ],
+        "summary": "Returns SABnzbd, qBittorrent, NZBGet, Transmission, and Deluge settings with secrets masked.",
+        "operationId": "GetDownloadClientSettings",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GetDownloadClientSettingsResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Settings"
+        ],
+        "summary": "Updates a single download client configuration.",
+        "operationId": "UpdateDownloadClientSettings",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateDownloadClientSettingsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UpdateDownloadClientSettingsResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/settings/downloads/test": {
+      "post": {
+        "tags": [
+          "Settings"
+        ],
+        "summary": "Tests connectivity to a configured download client.",
+        "operationId": "TestDownloadClientConnection",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TestDownloadClientConnectionRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TestDownloadClientConnectionResponse"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -1422,6 +1696,17 @@
           }
         }
       },
+      "CreateManualBookRequestResponse": {
+        "required": [
+          "request"
+        ],
+        "type": "object",
+        "properties": {
+          "request": {
+            "$ref": "#/components/schemas/RequestDto"
+          }
+        }
+      },
       "DeclineBookRequestResponse": {
         "required": [
           "request"
@@ -1452,6 +1737,69 @@
         "properties": {
           "deleted": {
             "type": "boolean"
+          }
+        }
+      },
+      "DownloadClientDto": {
+        "required": [
+          "clientKind",
+          "protocol",
+          "enabled",
+          "priority",
+          "serverAddress",
+          "username",
+          "hasSecret",
+          "category",
+          "pathFrom",
+          "pathTo"
+        ],
+        "type": "object",
+        "properties": {
+          "clientKind": {
+            "type": "string"
+          },
+          "protocol": {
+            "type": "string"
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "priority": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "serverAddress": {
+            "type": "string"
+          },
+          "username": {
+            "type": "string"
+          },
+          "hasSecret": {
+            "type": "boolean"
+          },
+          "category": {
+            "type": "string"
+          },
+          "pathFrom": {
+            "type": "string"
+          },
+          "pathTo": {
+            "type": "string"
+          }
+        }
+      },
+      "DownloadClientTestResult": {
+        "required": [
+          "clientKind",
+          "summary"
+        ],
+        "type": "object",
+        "properties": {
+          "clientKind": {
+            "type": "string"
+          },
+          "summary": {
+            "type": "string"
           }
         }
       },
@@ -1619,6 +1967,72 @@
           }
         }
       },
+      "GetDownloadClientSettingsResponse": {
+        "required": [
+          "clients"
+        ],
+        "type": "object",
+        "properties": {
+          "clients": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DownloadClientDto"
+            }
+          }
+        }
+      },
+      "GetIndexerSettingsResponse": {
+        "required": [
+          "prowlarrEnabled",
+          "prowlarrAddress",
+          "hasProwlarrApiKey",
+          "prowlarrCategories",
+          "newznabEnabled",
+          "newznabAddress",
+          "hasNewznabApiKey",
+          "newznabCategories",
+          "autoPickEnabled",
+          "requireAuthor",
+          "minAutoScore"
+        ],
+        "type": "object",
+        "properties": {
+          "prowlarrEnabled": {
+            "type": "boolean"
+          },
+          "prowlarrAddress": {
+            "type": "string"
+          },
+          "hasProwlarrApiKey": {
+            "type": "boolean"
+          },
+          "prowlarrCategories": {
+            "type": "string"
+          },
+          "newznabEnabled": {
+            "type": "boolean"
+          },
+          "newznabAddress": {
+            "type": "string"
+          },
+          "hasNewznabApiKey": {
+            "type": "boolean"
+          },
+          "newznabCategories": {
+            "type": "string"
+          },
+          "autoPickEnabled": {
+            "type": "boolean"
+          },
+          "requireAuthor": {
+            "type": "boolean"
+          },
+          "minAutoScore": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
       "GetInviteInfoResponse": {
         "required": [
           "valid",
@@ -1770,6 +2184,37 @@
           },
           "autoLaunch": {
             "type": "boolean"
+          }
+        }
+      },
+      "GrabReleaseResponse": {
+        "required": [
+          "request"
+        ],
+        "type": "object",
+        "properties": {
+          "request": {
+            "$ref": "#/components/schemas/RequestDto"
+          }
+        }
+      },
+      "IndexerTestResult": {
+        "required": [
+          "provider",
+          "summary",
+          "sampleCount"
+        ],
+        "type": "object",
+        "properties": {
+          "provider": {
+            "type": "string"
+          },
+          "summary": {
+            "type": "string"
+          },
+          "sampleCount": {
+            "type": "integer",
+            "format": "int32"
           }
         }
       },
@@ -2095,6 +2540,31 @@
           }
         }
       },
+      "RequestEndpointsCreateManualRequestBody": {
+        "required": [
+          "title",
+          "primaryAuthor",
+          "isbn13"
+        ],
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string"
+          },
+          "primaryAuthor": {
+            "type": "string"
+          },
+          "isbn13": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "preferredFormat": {
+            "$ref": "#/components/schemas/EbookFormat"
+          }
+        }
+      },
       "RequestEndpointsCreateRequestBody": {
         "required": [
           "bookRef"
@@ -2106,6 +2576,25 @@
           },
           "preferredFormat": {
             "$ref": "#/components/schemas/EbookFormat"
+          }
+        }
+      },
+      "RequestEndpointsGrabReleaseBody": {
+        "required": [
+          "protocol",
+          "downloadAddress",
+          "releaseTitle"
+        ],
+        "type": "object",
+        "properties": {
+          "protocol": {
+            "type": "string"
+          },
+          "downloadAddress": {
+            "type": "string"
+          },
+          "releaseTitle": {
+            "type": "string"
           }
         }
       },
@@ -2131,6 +2620,86 @@
           }
         }
       },
+      "ScoredRelease": {
+        "required": [
+          "releaseKey",
+          "title",
+          "indexer",
+          "protocol",
+          "downloadUri",
+          "infoUri",
+          "sizeBytes",
+          "seeders",
+          "publishDate",
+          "score",
+          "autoPickAllowed",
+          "positiveSignals",
+          "negativeSignals"
+        ],
+        "type": "object",
+        "properties": {
+          "releaseKey": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "indexer": {
+            "type": "string"
+          },
+          "protocol": {
+            "type": "string"
+          },
+          "downloadUri": {
+            "type": "string",
+            "format": "uri"
+          },
+          "infoUri": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uri"
+          },
+          "sizeBytes": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "seeders": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "publishDate": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "score": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "autoPickAllowed": {
+            "type": "boolean"
+          },
+          "positiveSignals": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "negativeSignals": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
       "SearchBooksResponse": {
         "required": [
           "items"
@@ -2141,6 +2710,32 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/CatalogBookDto"
+            }
+          }
+        }
+      },
+      "SearchRequestReleasesResponse": {
+        "required": [
+          "query",
+          "hasUsenetClient",
+          "hasTorrentClient",
+          "releases"
+        ],
+        "type": "object",
+        "properties": {
+          "query": {
+            "type": "string"
+          },
+          "hasUsenetClient": {
+            "type": "boolean"
+          },
+          "hasTorrentClient": {
+            "type": "boolean"
+          },
+          "releases": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ScoredRelease"
             }
           }
         }
@@ -2196,6 +2791,47 @@
           }
         }
       },
+      "TestDownloadClientConnectionRequest": {
+        "required": [
+          "clientKind",
+          "serverAddress",
+          "username",
+          "secret",
+          "category"
+        ],
+        "type": "object",
+        "properties": {
+          "clientKind": {
+            "type": "string"
+          },
+          "serverAddress": {
+            "type": "string"
+          },
+          "username": {
+            "type": "string"
+          },
+          "secret": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "category": {
+            "type": "string"
+          }
+        }
+      },
+      "TestDownloadClientConnectionResponse": {
+        "required": [
+          "result"
+        ],
+        "type": "object",
+        "properties": {
+          "result": {
+            "$ref": "#/components/schemas/DownloadClientTestResult"
+          }
+        }
+      },
       "TestHardcoverConnectionRequest": {
         "required": [
           "token"
@@ -2218,6 +2854,43 @@
         "properties": {
           "username": {
             "type": "string"
+          }
+        }
+      },
+      "TestIndexerConnectionRequest": {
+        "required": [
+          "provider",
+          "serverAddress",
+          "apiKey",
+          "categories"
+        ],
+        "type": "object",
+        "properties": {
+          "provider": {
+            "type": "string"
+          },
+          "serverAddress": {
+            "type": "string"
+          },
+          "apiKey": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "categories": {
+            "type": "string"
+          }
+        }
+      },
+      "TestIndexerConnectionResponse": {
+        "required": [
+          "result"
+        ],
+        "type": "object",
+        "properties": {
+          "result": {
+            "$ref": "#/components/schemas/IndexerTestResult"
           }
         }
       },
@@ -2409,6 +3082,145 @@
         "properties": {
           "settings": {
             "$ref": "#/components/schemas/GetChaptarrSettingsResponse"
+          }
+        }
+      },
+      "UpdateDownloadClientSettingsRequest": {
+        "required": [
+          "clientKind",
+          "enabled",
+          "priority",
+          "serverAddress",
+          "username",
+          "secret",
+          "clearSecret",
+          "category",
+          "pathFrom",
+          "pathTo"
+        ],
+        "type": "object",
+        "properties": {
+          "clientKind": {
+            "type": "string"
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "priority": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "serverAddress": {
+            "type": "string"
+          },
+          "username": {
+            "type": "string"
+          },
+          "secret": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "clearSecret": {
+            "type": "boolean"
+          },
+          "category": {
+            "type": "string"
+          },
+          "pathFrom": {
+            "type": "string"
+          },
+          "pathTo": {
+            "type": "string"
+          }
+        }
+      },
+      "UpdateDownloadClientSettingsResponse": {
+        "required": [
+          "client"
+        ],
+        "type": "object",
+        "properties": {
+          "client": {
+            "$ref": "#/components/schemas/DownloadClientDto"
+          }
+        }
+      },
+      "UpdateIndexerSettingsRequest": {
+        "required": [
+          "prowlarrEnabled",
+          "prowlarrAddress",
+          "prowlarrApiKey",
+          "clearProwlarrApiKey",
+          "prowlarrCategories",
+          "newznabEnabled",
+          "newznabAddress",
+          "newznabApiKey",
+          "clearNewznabApiKey",
+          "newznabCategories",
+          "autoPickEnabled",
+          "requireAuthor",
+          "minAutoScore"
+        ],
+        "type": "object",
+        "properties": {
+          "prowlarrEnabled": {
+            "type": "boolean"
+          },
+          "prowlarrAddress": {
+            "type": "string"
+          },
+          "prowlarrApiKey": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "clearProwlarrApiKey": {
+            "type": "boolean"
+          },
+          "prowlarrCategories": {
+            "type": "string"
+          },
+          "newznabEnabled": {
+            "type": "boolean"
+          },
+          "newznabAddress": {
+            "type": "string"
+          },
+          "newznabApiKey": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "clearNewznabApiKey": {
+            "type": "boolean"
+          },
+          "newznabCategories": {
+            "type": "string"
+          },
+          "autoPickEnabled": {
+            "type": "boolean"
+          },
+          "requireAuthor": {
+            "type": "boolean"
+          },
+          "minAutoScore": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "UpdateIndexerSettingsResponse": {
+        "required": [
+          "settings"
+        ],
+        "type": "object",
+        "properties": {
+          "settings": {
+            "$ref": "#/components/schemas/GetIndexerSettingsResponse"
           }
         }
       },

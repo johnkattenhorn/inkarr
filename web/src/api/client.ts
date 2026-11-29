@@ -18,6 +18,9 @@ export type ChaptarrSettings = components['schemas']['GetChaptarrSettingsRespons
 export type ChaptarrTestResult = components['schemas']['ChaptarrTestResult'];
 export type LibrarySettings = components['schemas']['GetLibrarySettingsResponse'];
 export type LibraryTestResult = components['schemas']['LibraryTestResult'];
+export type ScoredRelease = components['schemas']['ScoredRelease'];
+export type IndexerSettings = components['schemas']['GetIndexerSettingsResponse'];
+export type DownloadClientDto = components['schemas']['DownloadClientDto'];
 
 export type ApiError = {
   readonly kind: 'network' | 'http';
@@ -219,3 +222,42 @@ export const updateLibrarySettings = (
 export const testLibraryConnection = (
   body: components['schemas']['TestLibraryConnectionRequest'],
 ) => unwrap(() => apiClient.POST('/api/settings/library/test', { body }));
+
+export const createManualBookRequest = (
+  body: components['schemas']['RequestEndpointsCreateManualRequestBody'],
+) => unwrap(() => apiClient.POST('/api/requests/manual', { body }));
+
+export const searchRequestReleases = (id: string, q?: string, signal?: AbortSignal) =>
+  unwrap(() =>
+    apiClient.GET('/api/requests/{id}/releases', {
+      params: { path: { id }, query: { q: q || undefined } },
+      signal,
+    }),
+  );
+
+export const grabRelease = (
+  id: string,
+  body: components['schemas']['RequestEndpointsGrabReleaseBody'],
+) => unwrap(() => apiClient.POST('/api/requests/{id}/grab', { params: { path: { id } }, body }));
+
+export const fetchIndexerSettings = (signal?: AbortSignal) =>
+  unwrap(() => apiClient.GET('/api/settings/indexers', { signal }));
+
+export const updateIndexerSettings = (
+  body: components['schemas']['UpdateIndexerSettingsRequest'],
+) => unwrap(() => apiClient.PUT('/api/settings/indexers', { body }));
+
+export const testIndexerConnection = (
+  body: components['schemas']['TestIndexerConnectionRequest'],
+) => unwrap(() => apiClient.POST('/api/settings/indexers/test', { body }));
+
+export const fetchDownloadClients = (signal?: AbortSignal) =>
+  unwrap(() => apiClient.GET('/api/settings/downloads', { signal }));
+
+export const updateDownloadClient = (
+  body: components['schemas']['UpdateDownloadClientSettingsRequest'],
+) => unwrap(() => apiClient.PUT('/api/settings/downloads', { body }));
+
+export const testDownloadClient = (
+  body: components['schemas']['TestDownloadClientConnectionRequest'],
+) => unwrap(() => apiClient.POST('/api/settings/downloads/test', { body }));

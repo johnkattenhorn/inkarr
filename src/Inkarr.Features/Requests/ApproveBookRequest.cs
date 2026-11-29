@@ -3,6 +3,8 @@ using Inkarr.Domain.Requests;
 using Inkarr.Features.Abstractions;
 using Inkarr.Features.Auth;
 using Inkarr.Infrastructure.Acquisition;
+using Inkarr.Infrastructure.Downloads;
+using Inkarr.Infrastructure.Indexers;
 using Inkarr.Infrastructure.Library;
 using Inkarr.Infrastructure.Persistence;
 using Inkarr.Infrastructure.Security;
@@ -20,6 +22,8 @@ public static class ApproveBookRequest
         InkarrDbContext db,
         ISecretProtector secrets,
         IChaptarrClient chaptarr,
+        IIndexerService indexers,
+        IDownloadClientRouter downloadClients,
         LibraryPathOptions libraryPath,
         TimeProvider clock) : IHandler<Request, Response>
     {
@@ -39,7 +43,15 @@ public static class ApproveBookRequest
                 return approved.Errors;
             }
 
-            await RequestConfigLoader.DispatchIfConfiguredAsync(entity, db, secrets, chaptarr, clock, cancellationToken);
+            await RequestConfigLoader.DispatchIfConfiguredAsync(
+                entity,
+                db,
+                secrets,
+                chaptarr,
+                indexers,
+                downloadClients,
+                clock,
+                cancellationToken);
             await db.SaveChangesAsync(cancellationToken);
 
             var requesterName = await db.Users

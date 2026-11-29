@@ -28,25 +28,32 @@ public sealed class CompositeCatalogService(
             return ErrorOrFactory.From(cached);
         }
 
-        var rows = new List<CatalogDiscoverRow>
+        var genres = config.Settings.GetDiscoverGenres();
+        var jobs = new List<(int Index, Func<CancellationToken, Task<CatalogDiscoverRow>> Run)>(2 + genres.Count)
         {
-            await BuildRowAsync("popular", "Popular now", "popular", null, config, filterHidden: true, () => FetchPopularAsync(config, cancellationToken)),
-            await BuildRowAsync("new", "New releases", "new", null, config, filterHidden: true, () => FetchNewReleasesAsync(config, cancellationToken)),
+            (0, ct => BuildRowAsync("popular", "Popular now", "popular", null, config, filterHidden: true, () => FetchPopularAsync(config, ct))),
+            (1, ct => BuildRowAsync("new", "New releases", "new", null, config, filterHidden: true, () => FetchNewReleasesAsync(config, ct))),
         };
 
-        var genres = config.Settings.GetDiscoverGenres();
         for (var i = 0; i < genres.Count; i++)
         {
             var genre = genres[i];
-            rows.Add(await BuildRowAsync(
-                string.Create(CultureInfo.InvariantCulture, $"genre-{i}"),
+            var rowId = string.Create(CultureInfo.InvariantCulture, $"genre-{i}");
+            jobs.Add((2 + i, ct => BuildRowAsync(
+                rowId,
                 genre,
                 "genre",
                 genre,
                 config,
                 filterHidden: false,
-                () => FetchGenreAsync(config, genre, config.Settings.RowItems, cancellationToken)));
+                () => FetchGenreAsync(config, genre, config.Settings.RowItems, ct))));
         }
+
+        var rows = new CatalogDiscoverRow[jobs.Count];
+        await Parallel.ForEachAsync(
+            jobs,
+            new ParallelOptions { MaxDegreeOfParallelism = 4, CancellationToken = cancellationToken },
+            async (job, ct) => rows[job.Index] = await job.Run(ct));
 
         IReadOnlyList<CatalogDiscoverRow> result = rows;
         cache.Set(key, result, TimeSpan.FromMinutes(15));

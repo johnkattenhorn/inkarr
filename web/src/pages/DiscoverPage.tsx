@@ -12,6 +12,13 @@ export function DiscoverPage() {
   if (discoverQuery.isPending) {
     return (
       <div className="stack-lg">
+        <div className="discover-header">
+          <h1>Discover eBooks</h1>
+          <span className="loading-banner" role="status" aria-live="polite">
+            <span className="spinner" aria-hidden="true" />
+            Loading catalog rows…
+          </span>
+        </div>
         {[0, 1].map((idx) => (
           <section key={idx} className="stack">
             <div className="skel skel-heading" />

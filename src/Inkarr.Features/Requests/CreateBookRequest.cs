@@ -6,6 +6,8 @@ using Inkarr.Features.Auth;
 using Inkarr.Features.Catalog;
 using Inkarr.Infrastructure.Acquisition;
 using Inkarr.Infrastructure.Catalog;
+using Inkarr.Infrastructure.Downloads;
+using Inkarr.Infrastructure.Indexers;
 using Inkarr.Infrastructure.Library;
 using Inkarr.Infrastructure.Persistence;
 using Inkarr.Infrastructure.Security;
@@ -27,6 +29,8 @@ public static class CreateBookRequest
         ISecretProtector secrets,
         ICatalogService catalog,
         IChaptarrClient chaptarr,
+        IIndexerService indexers,
+        IDownloadClientRouter downloadClients,
         ILibraryService library,
         LibraryPathOptions libraryPath,
         TimeProvider clock) : IHandler<Request, Response>
@@ -63,7 +67,15 @@ public static class CreateBookRequest
             var entity = entityResult.Value;
             if (entity.Status == RequestStatus.Searching)
             {
-                await RequestConfigLoader.DispatchIfConfiguredAsync(entity, db, secrets, chaptarr, clock, cancellationToken);
+                await RequestConfigLoader.DispatchIfConfiguredAsync(
+                    entity,
+                    db,
+                    secrets,
+                    chaptarr,
+                    indexers,
+                    downloadClients,
+                    clock,
+                    cancellationToken);
             }
 
             await db.SaveChangesAsync(cancellationToken);

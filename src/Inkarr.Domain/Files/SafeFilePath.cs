@@ -41,6 +41,71 @@ public static class SafeFilePath
         return combined;
     }
 
+    public static ErrorOr<string> BuildImportTarget(string rootDirectory, string author, string title, string extension)
+    {
+        var safeAuthor = SanitizeSegment(author, "Unknown Author");
+        var safeTitle = SanitizeSegment(title, "Untitled");
+        var normalizedExt = NormalizeEbookExtension(extension);
+        if (normalizedExt is null)
+        {
+            return Error.Forbidden("file.unsupported_extension", "Only eBook file formats can be imported.");
+        }
+
+        var relative = Path.Combine(safeAuthor, safeTitle, safeTitle + normalizedExt);
+        return ResolveWithinRoot(rootDirectory, relative);
+    }
+
+    private static string? NormalizeEbookExtension(string extension)
+    {
+        var clean = extension.Trim();
+        var withDot = clean.StartsWith('.') ? clean : "." + clean;
+        return withDot.ToUpperInvariant() switch
+        {
+            ".EPUB" => ".epub",
+            ".KEPUB" => ".kepub",
+            ".AZW3" => ".azw3",
+            ".MOBI" => ".mobi",
+            ".PDF" => ".pdf",
+            ".CBZ" => ".cbz",
+            ".CBR" => ".cbr",
+            _ => null,
+        };
+    }
+
+    public static string SanitizeSegment(string value, string fallback)
+    {
+        if (string.IsNullOrWhiteSpace(value))
+        {
+            return fallback;
+        }
+
+        Span<char> buffer = stackalloc char[Math.Min(value.Length, 100)];
+        var len = 0;
+        foreach (var ch in value.Trim())
+        {
+            if (len >= buffer.Length)
+            {
+                break;
+            }
+
+            if (char.IsControl(ch) || ch is '/' or '\\' or ':' or '*' or '?' or '"' or '<' or '>' or '|')
+            {
+                buffer[len++] = ' ';
+                continue;
+            }
+
+            buffer[len++] = ch;
+        }
+
+        var cleaned = new string(buffer[..len]).Trim().Trim('.');
+        while (cleaned.Contains("..", StringComparison.Ordinal))
+        {
+            cleaned = cleaned.Replace("..", string.Empty, StringComparison.Ordinal).Trim().Trim('.');
+        }
+
+        return cleaned.Length == 0 ? fallback : cleaned;
+    }
+
     public static bool IsEbookExtension(string filePath) =>
         AllowedEbookExtensions.Contains(Path.GetExtension(filePath));
 }

@@ -8,6 +8,8 @@ import {
   type RequestDto,
   type UserSummary,
 } from '../api/client.ts';
+import { ManualRequestPanel } from './ManualRequestPanel.tsx';
+import { ReleasePickerPanel } from './ReleasePickerPanel.tsx';
 
 const STATUS_TABS = [
   { id: '', label: 'All' },
@@ -32,12 +34,25 @@ type RequestCardProps = {
   readonly item: RequestDto;
   readonly user: UserSummary;
   readonly busy: boolean;
+  readonly releasesOpen: boolean;
+  readonly onToggleReleases: (id: string) => void;
+  readonly onReleaseGrabbed: (message: string) => void;
   readonly onApprove: (id: string) => void;
   readonly onDecline: (id: string) => void;
   readonly onDelete: (id: string) => void;
 };
 
-function RequestCard({ item, user, busy, onApprove, onDecline, onDelete }: RequestCardProps) {
+function RequestCard({
+  item,
+  user,
+  busy,
+  releasesOpen,
+  onToggleReleases,
+  onReleaseGrabbed,
+  onApprove,
+  onDecline,
+  onDelete,
+}: RequestCardProps) {
   const id = item.id;
   const isActive = item.status === 'Searching' || item.status === 'Downloading';
   const canApprove =
@@ -139,7 +154,20 @@ function RequestCard({ item, user, busy, onApprove, onDecline, onDelete }: Reque
               Delete
             </button>
           )}
+          {user.manageRequests && item.status !== 'Available' && id && (
+            <button type="button" className="btn btn-ghost" onClick={() => onToggleReleases(id)}>
+              {releasesOpen ? 'Hide releases' : 'View releases'}
+            </button>
+          )}
         </div>
+
+        {releasesOpen && id && (
+          <ReleasePickerPanel
+            requestId={id}
+            onGrabbed={onReleaseGrabbed}
+            onClose={() => onToggleReleases(id)}
+          />
+        )}
       </div>
     </article>
   );
@@ -152,6 +180,8 @@ type RequestsPageProps = {
 export function RequestsPage({ user }: RequestsPageProps) {
   const queryClient = useQueryClient();
   const [statusFilter, setStatusFilter] = useState<string>('');
+  const [showManual, setShowManual] = useState(false);
+  const [openReleasesId, setOpenReleasesId] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<{ kind: 'ok' | 'err'; text: string } | null>(null);
 
   const requestsQuery = useQuery({
@@ -219,10 +249,27 @@ export function RequestsPage({ user }: RequestsPageProps) {
         <div>
           <h1>{user.manageRequests ? 'All eBook Requests' : 'My eBook Requests'}</h1>
           <p className="muted">
-            Track approvals, live Chaptarr eBook downloads, and ready-to-read titles.
+            Track approvals, live downloads, scored releases, and ready-to-read titles.
           </p>
         </div>
+        {user.canRequest && (
+          <button
+            type="button"
+            className="btn btn-primary"
+            onClick={() => setShowManual((v) => !v)}
+          >
+            {showManual ? 'Close manual form' : '+ Manual Request'}
+          </button>
+        )}
       </div>
+
+      {showManual && (
+        <ManualRequestPanel
+          defaultFormat={user.preferredFormat}
+          onCreated={(text) => setFeedback({ kind: 'ok', text })}
+          onClose={() => setShowManual(false)}
+        />
+      )}
 
       <div className="row-actions" role="tablist" aria-label="Filter requests by status">
         {STATUS_TABS.map((tab) => (
@@ -263,6 +310,12 @@ export function RequestsPage({ user }: RequestsPageProps) {
               item={item}
               user={user}
               busy={busy}
+              releasesOpen={item.id !== null && openReleasesId === item.id}
+              onToggleReleases={(id) => setOpenReleasesId((cur) => (cur === id ? null : id))}
+              onReleaseGrabbed={(text) => {
+                setFeedback({ kind: 'ok', text });
+                refreshAll();
+              }}
               onApprove={(id) => approveMutation.mutate(id)}
               onDecline={(id) => declineMutation.mutate(id)}
               onDelete={(id) => deleteMutation.mutate(id)}
