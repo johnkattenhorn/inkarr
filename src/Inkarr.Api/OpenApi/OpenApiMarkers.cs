@@ -1,4 +1,6 @@
 using Inkarr.Domain.Books;
+using Inkarr.Domain.Follows;
+using Inkarr.Domain.ReadingLists;
 using Inkarr.Domain.Requests;
 using Inkarr.Domain.Users;
 using Vogen;
@@ -11,5 +13,7 @@ namespace Inkarr.Api.OpenApi;
 [OpenApiMarker<SessionId>]
 [OpenApiMarker<InviteId>]
 [OpenApiMarker<RequestId>]
+[OpenApiMarker<FollowId>]
+[OpenApiMarker<ReadingListEntryId>]
 [OpenApiMarker<BookRef>]
 internal sealed partial class OpenApiMarkers;

@@ -11,6 +11,8 @@ import { ChaptarrSettingsPanel } from './ChaptarrSettingsPanel.tsx';
 import { DownloadClientsSettingsPanel } from './DownloadClientsSettingsPanel.tsx';
 import { IndexersSettingsPanel } from './IndexersSettingsPanel.tsx';
 import { LibrarySettingsPanel } from './LibrarySettingsPanel.tsx';
+import { LogViewerPanel } from './LogViewerPanel.tsx';
+import { NotificationsSettingsPanel } from './NotificationsSettingsPanel.tsx';
 
 type OidcFormProps = {
   readonly initial: OidcSettings;
@@ -181,6 +183,7 @@ export function SettingsPage() {
       <DownloadClientsSettingsPanel />
       <LibrarySettingsPanel />
       <CatalogSettingsPanel />
+      <NotificationsSettingsPanel />
       <section className="card stack">
         <div>
           <h2>Single Sign-On (OIDC)</h2>
@@ -198,6 +201,7 @@ export function SettingsPage() {
           <div className="alert-error">Failed to load OIDC settings.</div>
         )}
       </section>
+      <LogViewerPanel />
     </div>
   );
 }

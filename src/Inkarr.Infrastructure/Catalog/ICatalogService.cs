@@ -30,5 +30,10 @@ public interface ICatalogService
 
     Task<ErrorOr<string>> TestHardcoverAsync(string token, CancellationToken cancellationToken);
 
+    Task<ErrorOr<IReadOnlyList<CatalogBook>>> GetHardcoverWantToReadAsync(
+        string token,
+        int limit,
+        CancellationToken cancellationToken);
+
     void InvalidateCache();
 }

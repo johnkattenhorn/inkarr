@@ -1,0 +1,19 @@
+<?xml version="1.0"?>
+<Container version="2">
+  <Name>Inkarr</Name>
+  <Repository>ghcr.io/johnkattenhorn/inkarr:latest</Repository>
+  <Registry>https://github.com/johnkattenhorn/inkarr/pkgs/container/inkarr</Registry>
+  <Network>bridge</Network>
+  <Privileged>false</Privileged>
+  <Support>https://github.com/johnkattenhorn/inkarr/issues</Support>
+  <Project>https://github.com/johnkattenhorn/inkarr</Project>
+  <Overview>Self-hosted eBook request manager inspired by BlugDeg/Spokarr. Browse Hardcover, Open Library, and Google Books, request EPUBs for your household, dispatch to Chaptarr or Prowlarr/Newznab + Usenet/Torrent clients, and integrate with BookLore, Audiobookshelf, or a local eBook folder.</Overview>
+  <Category>MediaApp:Books</Category>
+  <WebUI>http://[IP]:[PORT:5058]</WebUI>
+  <Icon>https://raw.githubusercontent.com/johnkattenhorn/inkarr/main/web/public/logo.svg</Icon>
+  <Config Name="Web UI Port" Target="5058" Default="5058" Mode="tcp" Description="Inkarr HTTP port" Type="Port" Display="always" Required="true" Mask="false">5058</Config>
+  <Config Name="App Data" Target="/data" Default="/mnt/user/appdata/inkarr" Mode="rw" Description="SQLite database and Data Protection keys" Type="Path" Display="always" Required="true" Mask="false">/mnt/user/appdata/inkarr</Config>
+  <Config Name="eBook Library" Target="/ebooks" Default="/mnt/user/media/ebooks" Mode="rw" Description="Mounted eBook library directory for imports, local scanning, and direct EPUB downloads" Type="Path" Display="always" Required="true" Mask="false">/mnt/user/media/ebooks</Config>
+  <Config Name="Data Directory" Target="Inkarr__DataDir" Default="/data" Description="Internal path to SQLite DB and encryption keys" Type="Variable" Display="advanced" Required="true" Mask="false">/data</Config>
+  <Config Name="Library Directory" Target="Inkarr__LibraryDir" Default="/ebooks" Description="Internal path to eBook library root" Type="Variable" Display="advanced" Required="true" Mask="false">/ebooks</Config>
+</Container>

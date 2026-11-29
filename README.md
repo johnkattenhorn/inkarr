@@ -7,12 +7,13 @@ Inkarr helps your household discover and request eBooks, hands them off to Chapt
 
 ---
 
-## Planned Architecture
+## Features & Architecture
 
-- **Catalog**: [Hardcover](https://hardcover.app) as primary catalog (trending, series, genres, native `hc:<id>` IDs) with **Open Library** and **Google Books** fallback.
-- **Acquisition**: **Chaptarr-first** (`hc:<id>` native lookup with `ebookMonitored: true`), plus direct **Prowlarr / Newznab** search with eBook-specific release scoring (EPUB > AZW3/KEPUB > MOBI > PDF, audio & omnibus rejection) and download client support (qBittorrent, SABnzbd, NZBGet, Transmission, Deluge).
-- **Libraries**: Pluggable library adapters starting with **BookLore**, **Audiobookshelf**, and **Local Folder** (with decoupled **local + OIDC SSO** authentication).
-- **Deployment**: Single Docker image (ASP.NET Core 10 Minimal API + bundled React 19 TypeScript PWA + SQLite `/data/inkarr.db`).
+- **Catalog & Discovery**: [Hardcover](https://hardcover.app) as primary catalog (trending, new releases, series, genres, native `hc:<id>` IDs) with **Open Library** and **Google Books** fallback.
+- **Acquisition**: **Chaptarr-first** (`hc:<id>` native lookup with `ebookMonitored: true, audiobookMonitored: false`), plus direct **Prowlarr / Newznab** search (`7020`/`7000`) with eBook-specific release scoring (`EPUB > KEPUB/AZW3 > MOBI > PDF`, audio & omnibus rejection), manual **View releases → Grab** picker, manual requests, and 5 download clients (**SABnzbd**, **qBittorrent**, **NZBGet**, **Transmission**, **Deluge**) with safe `Author/Title/Title.ext` library import.
+- **Libraries & Auth**: Pluggable library adapters (**BookLore**, **Audiobookshelf**, **Local Folder**) with decoupled **local accounts**, **invite links**, RBAC permissions, and **OIDC SSO** (PKCE + JWKS).
+- **Set & Forget**: Follow authors and series for automatic new-release requests, sync **Hardcover Want-to-Read** or import **Goodreads CSV** exports, **Discord** & **ntfy** alerts, and a secret-redacted **Application Log Viewer**.
+- **Deployment**: Single multi-arch Docker image (`linux/amd64`, `linux/arm64` via GHCR) bundling ASP.NET Core 10 Minimal API + React 19 TypeScript PWA + SQLite WAL (`/data/inkarr.db`), plus an Unraid template in [deploy/unraid/inkarr.xml](deploy/unraid/inkarr.xml).
 
 ## Development
 

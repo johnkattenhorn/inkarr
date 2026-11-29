@@ -21,6 +21,10 @@ export type LibraryTestResult = components['schemas']['LibraryTestResult'];
 export type ScoredRelease = components['schemas']['ScoredRelease'];
 export type IndexerSettings = components['schemas']['GetIndexerSettingsResponse'];
 export type DownloadClientDto = components['schemas']['DownloadClientDto'];
+export type FollowDto = components['schemas']['FollowDto'];
+export type ReadingListEntryDto = components['schemas']['ReadingListEntryDto'];
+export type NotificationSettings = components['schemas']['GetNotificationSettingsResponse'];
+export type LogEntryDto = components['schemas']['LogEntryDto'];
 
 export type ApiError = {
   readonly kind: 'network' | 'http';
@@ -261,3 +265,56 @@ export const updateDownloadClient = (
 export const testDownloadClient = (
   body: components['schemas']['TestDownloadClientConnectionRequest'],
 ) => unwrap(() => apiClient.POST('/api/settings/downloads/test', { body }));
+
+export const fetchFollows = (signal?: AbortSignal) =>
+  unwrap(() => apiClient.GET('/api/follows', { signal }));
+
+export const createFollow = (body: components['schemas']['FollowEndpointsCreateFollowBody']) =>
+  unwrap(() => apiClient.POST('/api/follows', { body }));
+
+export const deleteFollow = (id: string) =>
+  unwrap(() => apiClient.DELETE('/api/follows/{id}', { params: { path: { id } } }));
+
+export const checkFollowsNow = () => unwrap(() => apiClient.POST('/api/follows/check'));
+
+export const fetchReadingList = (signal?: AbortSignal) =>
+  unwrap(() => apiClient.GET('/api/reading-list', { signal }));
+
+export const importGoodreadsCsv = (
+  body: components['schemas']['ReadingListEndpointsImportGoodreadsBody'],
+) => unwrap(() => apiClient.POST('/api/reading-list/goodreads', { body }));
+
+export const syncHardcoverWantToRead = (personalTokenOverride: string | null) =>
+  unwrap(() =>
+    apiClient.POST('/api/reading-list/hardcover/sync', { body: { personalTokenOverride } }),
+  );
+
+export const requestReadingListEntry = (id: string, preferredFormat: EbookFormat) =>
+  unwrap(() =>
+    apiClient.POST('/api/reading-list/{id}/request', {
+      params: { path: { id } },
+      body: { preferredFormat },
+    }),
+  );
+
+export const deleteReadingListEntry = (id: string) =>
+  unwrap(() => apiClient.DELETE('/api/reading-list/{id}', { params: { path: { id } } }));
+
+export const fetchNotificationSettings = (signal?: AbortSignal) =>
+  unwrap(() => apiClient.GET('/api/settings/notifications', { signal }));
+
+export const updateNotificationSettings = (
+  body: components['schemas']['UpdateNotificationSettingsRequest'],
+) => unwrap(() => apiClient.PUT('/api/settings/notifications', { body }));
+
+export const testNotificationChannel = (
+  body: components['schemas']['TestNotificationChannelRequest'],
+) => unwrap(() => apiClient.POST('/api/settings/notifications/test', { body }));
+
+export const fetchRecentLogs = (level: string | null, signal?: AbortSignal) =>
+  unwrap(() =>
+    apiClient.GET('/api/settings/logs', {
+      params: { query: { level: level || undefined, limit: 200 } },
+      signal,
+    }),
+  );

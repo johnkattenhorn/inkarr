@@ -7,6 +7,7 @@ using Inkarr.Infrastructure.Acquisition;
 using Inkarr.Infrastructure.Downloads;
 using Inkarr.Infrastructure.Indexers;
 using Inkarr.Infrastructure.Library;
+using Inkarr.Infrastructure.Notifications;
 using Inkarr.Infrastructure.Persistence;
 using Inkarr.Infrastructure.Security;
 using Microsoft.EntityFrameworkCore;
@@ -218,5 +219,33 @@ internal static class RequestConfigLoader
         }
 
         req.MarkHandedToClient(sub.Value.ClientKind, sub.Value.ExternalRef, now);
+    }
+
+    public static async Task NotifyBestEffortAsync(
+        InkarrDbContext db,
+        ISecretProtector secrets,
+        INotificationService notifications,
+        TimeProvider clock,
+        NotificationEvent ev,
+        CancellationToken cancellationToken)
+    {
+        var settings = await db.NotificationSettings
+            .AsNoTracking()
+            .FirstOrDefaultAsync(static n => n.Id == NotificationSettings.SingletonId, cancellationToken)
+            ?? NotificationSettings.CreateDefault(clock.GetUtcNow());
+
+        if (!settings.DiscordEnabled && !settings.NtfyEnabled)
+        {
+            return;
+        }
+
+        var webhook = string.IsNullOrEmpty(settings.DiscordWebhookProtected)
+            ? string.Empty
+            : secrets.Unprotect(settings.DiscordWebhookProtected);
+        var ntfyToken = string.IsNullOrEmpty(settings.NtfyTokenProtected)
+            ? string.Empty
+            : secrets.Unprotect(settings.NtfyTokenProtected);
+
+        await notifications.NotifyAsync(new NotificationRuntimeConfig(settings, webhook, ntfyToken), ev, cancellationToken);
     }
 }

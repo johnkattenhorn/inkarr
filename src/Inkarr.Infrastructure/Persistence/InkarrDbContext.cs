@@ -1,3 +1,5 @@
+using Inkarr.Domain.Follows;
+using Inkarr.Domain.ReadingLists;
 using Inkarr.Domain.Requests;
 using Inkarr.Domain.Settings;
 using Inkarr.Domain.Users;
@@ -16,7 +18,10 @@ public sealed class InkarrDbContext(DbContextOptions<InkarrDbContext> options) :
     public DbSet<LibrarySettings> LibrarySettings => Set<LibrarySettings>();
     public DbSet<IndexerSettings> IndexerSettings => Set<IndexerSettings>();
     public DbSet<DownloadClientSettings> DownloadClientSettings => Set<DownloadClientSettings>();
+    public DbSet<NotificationSettings> NotificationSettings => Set<NotificationSettings>();
     public DbSet<BookRequest> Requests => Set<BookRequest>();
+    public DbSet<Follow> Follows => Set<Follow>();
+    public DbSet<ReadingListEntry> ReadingListEntries => Set<ReadingListEntry>();
 
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
     {

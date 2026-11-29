@@ -595,6 +595,266 @@
         }
       }
     },
+    "/api/follows": {
+      "get": {
+        "tags": [
+          "Follows"
+        ],
+        "summary": "Lists the signed-in user's followed authors and series.",
+        "operationId": "ListFollows",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ListFollowsResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Follows"
+        ],
+        "summary": "Follows an author or series and seeds currently known books.",
+        "operationId": "CreateFollow",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FollowEndpointsCreateFollowBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreateFollowResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/follows/{id}": {
+      "delete": {
+        "tags": [
+          "Follows"
+        ],
+        "summary": "Removes a followed author or series.",
+        "operationId": "DeleteFollow",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeleteFollowResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/follows/check": {
+      "post": {
+        "tags": [
+          "Follows"
+        ],
+        "summary": "Checks the user's followed authors and series for new releases now.",
+        "operationId": "CheckFollows",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CheckFollowsResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/reading-list": {
+      "get": {
+        "tags": [
+          "ReadingList"
+        ],
+        "summary": "Lists the signed-in user's synced Hardcover and Goodreads reading list entries.",
+        "operationId": "ListReadingList",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ListReadingListResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/reading-list/goodreads": {
+      "post": {
+        "tags": [
+          "ReadingList"
+        ],
+        "summary": "Imports books from a Goodreads library export CSV (up to 2 MB).",
+        "operationId": "ImportGoodreadsCsv",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReadingListEndpointsImportGoodreadsBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImportGoodreadsCsvResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/reading-list/hardcover/sync": {
+      "post": {
+        "tags": [
+          "ReadingList"
+        ],
+        "summary": "Syncs the signed-in user's Hardcover Want-to-Read list.",
+        "operationId": "SyncHardcoverWantToRead",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReadingListEndpointsSyncHardcoverBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncHardcoverWantToReadResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/reading-list/{id}/request": {
+      "post": {
+        "tags": [
+          "ReadingList"
+        ],
+        "summary": "Creates an eBook request from a reading list entry.",
+        "operationId": "RequestReadingListEntry",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReadingListEndpointsRequestEntryBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RequestReadingListEntryResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/reading-list/{id}": {
+      "delete": {
+        "tags": [
+          "ReadingList"
+        ],
+        "summary": "Deletes a reading list entry.",
+        "operationId": "DeleteReadingListEntry",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeleteReadingListEntryResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/users": {
       "get": {
         "tags": [
@@ -1327,6 +1587,125 @@
           }
         }
       }
+    },
+    "/api/settings/notifications": {
+      "get": {
+        "tags": [
+          "Settings"
+        ],
+        "summary": "Returns Discord and ntfy notification settings with secrets masked.",
+        "operationId": "GetNotificationSettings",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GetNotificationSettingsResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Settings"
+        ],
+        "summary": "Updates Discord and ntfy notification settings.",
+        "operationId": "UpdateNotificationSettings",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateNotificationSettingsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UpdateNotificationSettingsResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/settings/notifications/test": {
+      "post": {
+        "tags": [
+          "Settings"
+        ],
+        "summary": "Sends a test alert to Discord or ntfy.",
+        "operationId": "TestNotificationChannel",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TestNotificationChannelRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TestNotificationChannelResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/settings/logs": {
+      "get": {
+        "tags": [
+          "Settings"
+        ],
+        "summary": "Returns recent application logs with secrets redacted.",
+        "operationId": "GetRecentLogs",
+        "parameters": [
+          {
+            "name": "level",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GetRecentLogsResponse"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -1653,6 +2032,23 @@
           }
         }
       },
+      "CheckFollowsResponse": {
+        "required": [
+          "checkedFollows",
+          "newBooksRequested"
+        ],
+        "type": "object",
+        "properties": {
+          "checkedFollows": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "newBooksRequested": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
       "CreateBookRequestResponse": {
         "required": [
           "request"
@@ -1661,6 +2057,17 @@
         "properties": {
           "request": {
             "$ref": "#/components/schemas/RequestDto"
+          }
+        }
+      },
+      "CreateFollowResponse": {
+        "required": [
+          "follow"
+        ],
+        "type": "object",
+        "properties": {
+          "follow": {
+            "$ref": "#/components/schemas/FollowDto"
           }
         }
       },
@@ -1719,6 +2126,28 @@
         }
       },
       "DeleteBookRequestResponse": {
+        "required": [
+          "deleted"
+        ],
+        "type": "object",
+        "properties": {
+          "deleted": {
+            "type": "boolean"
+          }
+        }
+      },
+      "DeleteFollowResponse": {
+        "required": [
+          "deleted"
+        ],
+        "type": "object",
+        "properties": {
+          "deleted": {
+            "type": "boolean"
+          }
+        }
+      },
+      "DeleteReadingListEntryResponse": {
         "required": [
           "deleted"
         ],
@@ -1812,6 +2241,70 @@
           "Mobi",
           "Pdf"
         ]
+      },
+      "FollowDto": {
+        "required": [
+          "id",
+          "kind",
+          "targetName",
+          "autoRequest",
+          "seenCount",
+          "lastCheckedAt",
+          "createdAt"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "$ref": "#/components/schemas/FollowId"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "targetName": {
+            "type": "string"
+          },
+          "autoRequest": {
+            "type": "boolean"
+          },
+          "seenCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "lastCheckedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "FollowEndpointsCreateFollowBody": {
+        "required": [
+          "kind",
+          "targetName"
+        ],
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string"
+          },
+          "targetName": {
+            "type": "string"
+          },
+          "autoRequest": {
+            "type": "boolean",
+            "default": true
+          }
+        }
+      },
+      "FollowId": {
+        "type": "string",
+        "format": "uuid"
       },
       "GetBookDetailResponse": {
         "required": [
@@ -2087,6 +2580,49 @@
           }
         }
       },
+      "GetNotificationSettingsResponse": {
+        "required": [
+          "discordEnabled",
+          "hasDiscordWebhook",
+          "ntfyEnabled",
+          "ntfyAddress",
+          "ntfyTopic",
+          "hasNtfyToken",
+          "notifyOnRequest",
+          "notifyOnAvailable",
+          "notifyOnFailed"
+        ],
+        "type": "object",
+        "properties": {
+          "discordEnabled": {
+            "type": "boolean"
+          },
+          "hasDiscordWebhook": {
+            "type": "boolean"
+          },
+          "ntfyEnabled": {
+            "type": "boolean"
+          },
+          "ntfyAddress": {
+            "type": "string"
+          },
+          "ntfyTopic": {
+            "type": "string"
+          },
+          "hasNtfyToken": {
+            "type": "boolean"
+          },
+          "notifyOnRequest": {
+            "type": "boolean"
+          },
+          "notifyOnAvailable": {
+            "type": "boolean"
+          },
+          "notifyOnFailed": {
+            "type": "boolean"
+          }
+        }
+      },
       "GetOidcSettingsResponse": {
         "required": [
           "enabled",
@@ -2123,6 +2659,20 @@
           },
           "autoLaunch": {
             "type": "boolean"
+          }
+        }
+      },
+      "GetRecentLogsResponse": {
+        "required": [
+          "entries"
+        ],
+        "type": "object",
+        "properties": {
+          "entries": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LogEntryDto"
+            }
           }
         }
       },
@@ -2195,6 +2745,23 @@
         "properties": {
           "request": {
             "$ref": "#/components/schemas/RequestDto"
+          }
+        }
+      },
+      "ImportGoodreadsCsvResponse": {
+        "required": [
+          "importedCount",
+          "updatedCount"
+        ],
+        "type": "object",
+        "properties": {
+          "importedCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "updatedCount": {
+            "type": "integer",
+            "format": "int32"
           }
         }
       },
@@ -2327,6 +2894,20 @@
           }
         }
       },
+      "ListFollowsResponse": {
+        "required": [
+          "follows"
+        ],
+        "type": "object",
+        "properties": {
+          "follows": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FollowDto"
+            }
+          }
+        }
+      },
       "ListInvitesInviteRow": {
         "required": [
           "id",
@@ -2387,6 +2968,20 @@
           }
         }
       },
+      "ListReadingListResponse": {
+        "required": [
+          "entries"
+        ],
+        "type": "object",
+        "properties": {
+          "entries": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReadingListEntryDto"
+            }
+          }
+        }
+      },
       "ListUsersResponse": {
         "required": [
           "users"
@@ -2422,6 +3017,30 @@
           }
         }
       },
+      "LogEntryDto": {
+        "required": [
+          "timestamp",
+          "level",
+          "category",
+          "message"
+        ],
+        "type": "object",
+        "properties": {
+          "timestamp": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "level": {
+            "type": "string"
+          },
+          "category": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          }
+        }
+      },
       "LogoutSessionResponse": {
         "required": [
           "signedOut"
@@ -2432,6 +3051,105 @@
             "type": "boolean"
           }
         }
+      },
+      "ReadingListEndpointsImportGoodreadsBody": {
+        "required": [
+          "csvContent"
+        ],
+        "type": "object",
+        "properties": {
+          "csvContent": {
+            "type": "string"
+          },
+          "toReadOnly": {
+            "type": "boolean",
+            "default": true
+          }
+        }
+      },
+      "ReadingListEndpointsRequestEntryBody": {
+        "type": "object",
+        "properties": {
+          "preferredFormat": {
+            "$ref": "#/components/schemas/EbookFormat"
+          }
+        }
+      },
+      "ReadingListEndpointsSyncHardcoverBody": {
+        "type": "object",
+        "properties": {
+          "personalTokenOverride": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "ReadingListEntryDto": {
+        "required": [
+          "id",
+          "source",
+          "externalId",
+          "title",
+          "primaryAuthor",
+          "isbn13",
+          "matchedBookRef",
+          "requestId",
+          "lastSyncedAt"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "$ref": "#/components/schemas/ReadingListEntryId"
+          },
+          "source": {
+            "type": "string"
+          },
+          "externalId": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "primaryAuthor": {
+            "type": "string"
+          },
+          "isbn13": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "matchedBookRef": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/BookRef"
+              }
+            ]
+          },
+          "requestId": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/RequestId"
+              }
+            ]
+          },
+          "lastSyncedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "ReadingListEntryId": {
+        "type": "string",
+        "format": "uuid"
       },
       "RequestDto": {
         "required": [
@@ -2609,6 +3327,17 @@
         },
         "format": "uuid"
       },
+      "RequestReadingListEntryResponse": {
+        "required": [
+          "request"
+        ],
+        "type": "object",
+        "properties": {
+          "request": {
+            "$ref": "#/components/schemas/RequestDto"
+          }
+        }
+      },
       "RevokeInviteResponse": {
         "required": [
           "revoked"
@@ -2759,6 +3488,23 @@
           },
           "password": {
             "type": "string"
+          }
+        }
+      },
+      "SyncHardcoverWantToReadResponse": {
+        "required": [
+          "importedCount",
+          "updatedCount"
+        ],
+        "type": "object",
+        "properties": {
+          "importedCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "updatedCount": {
+            "type": "integer",
+            "format": "int32"
           }
         }
       },
@@ -2932,6 +3678,50 @@
         "properties": {
           "result": {
             "$ref": "#/components/schemas/LibraryTestResult"
+          }
+        }
+      },
+      "TestNotificationChannelRequest": {
+        "required": [
+          "channel",
+          "discordWebhookAddress",
+          "ntfyAddress",
+          "ntfyTopic",
+          "ntfyToken"
+        ],
+        "type": "object",
+        "properties": {
+          "channel": {
+            "type": "string"
+          },
+          "discordWebhookAddress": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "ntfyAddress": {
+            "type": "string"
+          },
+          "ntfyTopic": {
+            "type": "string"
+          },
+          "ntfyToken": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "TestNotificationChannelResponse": {
+        "required": [
+          "summary"
+        ],
+        "type": "object",
+        "properties": {
+          "summary": {
+            "type": "string"
           }
         }
       },
@@ -3269,6 +4059,74 @@
           }
         }
       },
+      "UpdateNotificationSettingsRequest": {
+        "required": [
+          "discordEnabled",
+          "discordWebhookAddress",
+          "clearDiscordWebhook",
+          "ntfyEnabled",
+          "ntfyAddress",
+          "ntfyTopic",
+          "ntfyToken",
+          "clearNtfyToken",
+          "notifyOnRequest",
+          "notifyOnAvailable",
+          "notifyOnFailed"
+        ],
+        "type": "object",
+        "properties": {
+          "discordEnabled": {
+            "type": "boolean"
+          },
+          "discordWebhookAddress": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "clearDiscordWebhook": {
+            "type": "boolean"
+          },
+          "ntfyEnabled": {
+            "type": "boolean"
+          },
+          "ntfyAddress": {
+            "type": "string"
+          },
+          "ntfyTopic": {
+            "type": "string"
+          },
+          "ntfyToken": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "clearNtfyToken": {
+            "type": "boolean"
+          },
+          "notifyOnRequest": {
+            "type": "boolean"
+          },
+          "notifyOnAvailable": {
+            "type": "boolean"
+          },
+          "notifyOnFailed": {
+            "type": "boolean"
+          }
+        }
+      },
+      "UpdateNotificationSettingsResponse": {
+        "required": [
+          "settings"
+        ],
+        "type": "object",
+        "properties": {
+          "settings": {
+            "$ref": "#/components/schemas/GetNotificationSettingsResponse"
+          }
+        }
+      },
       "UpdateOidcSettingsRequest": {
         "required": [
           "enabled",
@@ -3452,6 +4310,12 @@
     },
     {
       "name": "Requests"
+    },
+    {
+      "name": "Follows"
+    },
+    {
+      "name": "ReadingList"
     },
     {
       "name": "Users"

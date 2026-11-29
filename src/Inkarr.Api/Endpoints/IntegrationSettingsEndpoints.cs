@@ -62,7 +62,27 @@ internal static class IntegrationSettingsEndpoints
             .WithName("TestDownloadClientConnection")
             .WithSummary("Tests connectivity to a configured download client.");
 
+        MapNotificationAndLogRoutes(group);
         return app;
+    }
+
+    private static void MapNotificationAndLogRoutes(RouteGroupBuilder group)
+    {
+        group.MapGet("/notifications", HandleGetNotificationsAsync)
+            .WithName("GetNotificationSettings")
+            .WithSummary("Returns Discord and ntfy notification settings with secrets masked.");
+
+        group.MapPut("/notifications", HandleUpdateNotificationsAsync)
+            .WithName("UpdateNotificationSettings")
+            .WithSummary("Updates Discord and ntfy notification settings.");
+
+        group.MapPost("/notifications/test", HandleTestNotificationAsync)
+            .WithName("TestNotificationChannel")
+            .WithSummary("Sends a test alert to Discord or ntfy.");
+
+        group.MapGet("/logs", HandleGetLogsAsync)
+            .WithName("GetRecentLogs")
+            .WithSummary("Returns recent application logs with secrets redacted.");
     }
 
     private static async Task<Results<Ok<GetChaptarrSettings.Response>, ProblemHttpResult>> HandleGetChaptarrAsync(
@@ -166,6 +186,42 @@ internal static class IntegrationSettingsEndpoints
         CancellationToken cancellationToken) =>
         (await handler.HandleAsync(body, cancellationToken))
             .Match<Results<Ok<TestDownloadClientConnection.Response>, ProblemHttpResult>>(
+                static ok => TypedResults.Ok(ok),
+                static errors => errors.ToProblem());
+
+    private static async Task<Results<Ok<GetNotificationSettings.Response>, ProblemHttpResult>> HandleGetNotificationsAsync(
+        IHandler<GetNotificationSettings.Request, GetNotificationSettings.Response> handler,
+        CancellationToken cancellationToken) =>
+        (await handler.HandleAsync(new GetNotificationSettings.Request(), cancellationToken))
+            .Match<Results<Ok<GetNotificationSettings.Response>, ProblemHttpResult>>(
+                static ok => TypedResults.Ok(ok),
+                static errors => errors.ToProblem());
+
+    private static async Task<Results<Ok<UpdateNotificationSettings.Response>, ProblemHttpResult>> HandleUpdateNotificationsAsync(
+        UpdateNotificationSettings.Request body,
+        IHandler<UpdateNotificationSettings.Request, UpdateNotificationSettings.Response> handler,
+        CancellationToken cancellationToken) =>
+        (await handler.HandleAsync(body, cancellationToken))
+            .Match<Results<Ok<UpdateNotificationSettings.Response>, ProblemHttpResult>>(
+                static ok => TypedResults.Ok(ok),
+                static errors => errors.ToProblem());
+
+    private static async Task<Results<Ok<TestNotificationChannel.Response>, ProblemHttpResult>> HandleTestNotificationAsync(
+        TestNotificationChannel.Request body,
+        IHandler<TestNotificationChannel.Request, TestNotificationChannel.Response> handler,
+        CancellationToken cancellationToken) =>
+        (await handler.HandleAsync(body, cancellationToken))
+            .Match<Results<Ok<TestNotificationChannel.Response>, ProblemHttpResult>>(
+                static ok => TypedResults.Ok(ok),
+                static errors => errors.ToProblem());
+
+    private static async Task<Results<Ok<GetRecentLogs.Response>, ProblemHttpResult>> HandleGetLogsAsync(
+        string? level,
+        int? limit,
+        IHandler<GetRecentLogs.Request, GetRecentLogs.Response> handler,
+        CancellationToken cancellationToken) =>
+        (await handler.HandleAsync(new GetRecentLogs.Request(level, limit ?? 200), cancellationToken))
+            .Match<Results<Ok<GetRecentLogs.Response>, ProblemHttpResult>>(
                 static ok => TypedResults.Ok(ok),
                 static errors => errors.ToProblem());
 }

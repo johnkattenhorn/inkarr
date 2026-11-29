@@ -8,6 +8,7 @@ using Inkarr.Api.Options;
 using Inkarr.Api.Security;
 using Inkarr.Features;
 using Inkarr.Infrastructure;
+using Inkarr.Infrastructure.Observability;
 using Inkarr.Infrastructure.Security;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.HttpOverrides;
@@ -40,6 +41,7 @@ if (!isOpenApiGen)
 {
     optionsBuilder.ValidateOnStart();
     builder.Services.AddHostedService<RequestPollingWorker>();
+    builder.Services.AddHostedService<FollowPollingWorker>();
 }
 
 var dataDir = builder.Configuration["Inkarr:DataDir"]
@@ -68,6 +70,10 @@ builder.Services.ConfigureHttpJsonOptions(static o =>
 
 builder.Services.AddProblemDetails();
 builder.Services.AddInkarrInfrastructure(dbPath, libraryDir);
+builder.Services.AddSingleton<ILoggerProvider>(static sp =>
+    new RingBufferLoggerProvider(
+        sp.GetRequiredService<InMemoryLogRingBuffer>(),
+        sp.GetRequiredService<TimeProvider>()));
 builder.Services.AddInkarrFeatures();
 
 builder.Services.AddHealthChecks()
@@ -100,6 +106,8 @@ app.MapSystemEndpoints();
 app.MapAuthEndpoints();
 app.MapCatalogEndpoints();
 app.MapRequestEndpoints();
+app.MapFollowEndpoints();
+app.MapReadingListEndpoints();
 app.MapUserEndpoints();
 app.MapInviteEndpoints();
 app.MapSettingsEndpoints();

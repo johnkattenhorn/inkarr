@@ -311,6 +311,143 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/follows": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lists the signed-in user's followed authors and series. */
+        get: operations["ListFollows"];
+        put?: never;
+        /** Follows an author or series and seeds currently known books. */
+        post: operations["CreateFollow"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/follows/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Removes a followed author or series. */
+        delete: operations["DeleteFollow"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/follows/check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Checks the user's followed authors and series for new releases now. */
+        post: operations["CheckFollows"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/reading-list": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lists the signed-in user's synced Hardcover and Goodreads reading list entries. */
+        get: operations["ListReadingList"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/reading-list/goodreads": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Imports books from a Goodreads library export CSV (up to 2 MB). */
+        post: operations["ImportGoodreadsCsv"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/reading-list/hardcover/sync": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Syncs the signed-in user's Hardcover Want-to-Read list. */
+        post: operations["SyncHardcoverWantToRead"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/reading-list/{id}/request": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Creates an eBook request from a reading list entry. */
+        post: operations["RequestReadingListEntry"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/reading-list/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Deletes a reading list entry. */
+        delete: operations["DeleteReadingListEntry"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/users": {
         parameters: {
             query?: never;
@@ -625,6 +762,58 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/settings/notifications": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Returns Discord and ntfy notification settings with secrets masked. */
+        get: operations["GetNotificationSettings"];
+        /** Updates Discord and ntfy notification settings. */
+        put: operations["UpdateNotificationSettings"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/settings/notifications/test": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Sends a test alert to Discord or ntfy. */
+        post: operations["TestNotificationChannel"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/settings/logs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Returns recent application logs with secrets redacted. */
+        get: operations["GetRecentLogs"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -698,8 +887,17 @@ export interface components {
             qualityProfiles: components["schemas"]["ChaptarrOptionItem"][];
             metadataProfiles: components["schemas"]["ChaptarrOptionItem"][];
         };
+        CheckFollowsResponse: {
+            /** Format: int32 */
+            checkedFollows: number;
+            /** Format: int32 */
+            newBooksRequested: number;
+        };
         CreateBookRequestResponse: {
             request: components["schemas"]["RequestDto"];
+        };
+        CreateFollowResponse: {
+            follow: components["schemas"]["FollowDto"];
         };
         CreateInviteResponse: {
             id: components["schemas"]["InviteId"];
@@ -717,6 +915,12 @@ export interface components {
             request: components["schemas"]["RequestDto"];
         };
         DeleteBookRequestResponse: {
+            deleted: boolean;
+        };
+        DeleteFollowResponse: {
+            deleted: boolean;
+        };
+        DeleteReadingListEntryResponse: {
             deleted: boolean;
         };
         DeleteUserResponse: {
@@ -741,6 +945,26 @@ export interface components {
         };
         /** @enum {unknown} */
         EbookFormat: "Any" | "Epub" | "Kepub" | "Azw3" | "Mobi" | "Pdf";
+        FollowDto: {
+            id: components["schemas"]["FollowId"];
+            kind: string;
+            targetName: string;
+            autoRequest: boolean;
+            /** Format: int32 */
+            seenCount: number;
+            /** Format: date-time */
+            lastCheckedAt: null | string;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        FollowEndpointsCreateFollowBody: {
+            kind: string;
+            targetName: string;
+            /** @default true */
+            autoRequest: boolean;
+        };
+        /** Format: uuid */
+        FollowId: string;
         GetBookDetailResponse: {
             book: components["schemas"]["CatalogBookDto"];
         };
@@ -808,6 +1032,17 @@ export interface components {
             libraryId: string;
             libraryDirectory: string;
         };
+        GetNotificationSettingsResponse: {
+            discordEnabled: boolean;
+            hasDiscordWebhook: boolean;
+            ntfyEnabled: boolean;
+            ntfyAddress: string;
+            ntfyTopic: string;
+            hasNtfyToken: boolean;
+            notifyOnRequest: boolean;
+            notifyOnAvailable: boolean;
+            notifyOnFailed: boolean;
+        };
         GetOidcSettingsResponse: {
             enabled: boolean;
             issuer: string;
@@ -817,6 +1052,9 @@ export interface components {
             usernameClaim: string;
             hidePasswordForm: boolean;
             autoLaunch: boolean;
+        };
+        GetRecentLogsResponse: {
+            entries: components["schemas"]["LogEntryDto"][];
         };
         GetSystemStatusResponse: {
             version: string;
@@ -833,6 +1071,12 @@ export interface components {
         };
         GrabReleaseResponse: {
             request: components["schemas"]["RequestDto"];
+        };
+        ImportGoodreadsCsvResponse: {
+            /** Format: int32 */
+            importedCount: number;
+            /** Format: int32 */
+            updatedCount: number;
         };
         IndexerTestResult: {
             provider: string;
@@ -868,6 +1112,9 @@ export interface components {
             name: string;
             items: components["schemas"]["CatalogBookDto"][];
         };
+        ListFollowsResponse: {
+            follows: components["schemas"]["FollowDto"][];
+        };
         ListInvitesInviteRow: {
             id: components["schemas"]["InviteId"];
             label: string;
@@ -885,6 +1132,9 @@ export interface components {
         ListInvitesResponse: {
             invites: components["schemas"]["ListInvitesInviteRow"][];
         };
+        ListReadingListResponse: {
+            entries: components["schemas"]["ReadingListEntryDto"][];
+        };
         ListUsersResponse: {
             users: components["schemas"]["ListUsersUserRow"][];
         };
@@ -895,9 +1145,41 @@ export interface components {
             /** Format: int32 */
             availableCount: number;
         };
+        LogEntryDto: {
+            /** Format: date-time */
+            timestamp: string;
+            level: string;
+            category: string;
+            message: string;
+        };
         LogoutSessionResponse: {
             signedOut: boolean;
         };
+        ReadingListEndpointsImportGoodreadsBody: {
+            csvContent: string;
+            /** @default true */
+            toReadOnly: boolean;
+        };
+        ReadingListEndpointsRequestEntryBody: {
+            preferredFormat?: components["schemas"]["EbookFormat"];
+        };
+        ReadingListEndpointsSyncHardcoverBody: {
+            personalTokenOverride?: null | string;
+        };
+        ReadingListEntryDto: {
+            id: components["schemas"]["ReadingListEntryId"];
+            source: string;
+            externalId: string;
+            title: string;
+            primaryAuthor: string;
+            isbn13: null | string;
+            matchedBookRef: null | components["schemas"]["BookRef"];
+            requestId: null | components["schemas"]["RequestId"];
+            /** Format: date-time */
+            lastSyncedAt: string;
+        };
+        /** Format: uuid */
+        ReadingListEntryId: string;
         RequestDto: {
             id: components["schemas"]["RequestId"];
             bookRef: components["schemas"]["BookRef"];
@@ -939,6 +1221,9 @@ export interface components {
         };
         /** Format: uuid */
         RequestId: null | string;
+        RequestReadingListEntryResponse: {
+            request: components["schemas"]["RequestDto"];
+        };
         RevokeInviteResponse: {
             revoked: boolean;
         };
@@ -976,6 +1261,12 @@ export interface components {
             username: string;
             email: null | string;
             password: string;
+        };
+        SyncHardcoverWantToReadResponse: {
+            /** Format: int32 */
+            importedCount: number;
+            /** Format: int32 */
+            updatedCount: number;
         };
         TestChaptarrConnectionRequest: {
             serverAddress: string;
@@ -1018,6 +1309,16 @@ export interface components {
         };
         TestLibraryConnectionResponse: {
             result: components["schemas"]["LibraryTestResult"];
+        };
+        TestNotificationChannelRequest: {
+            channel: string;
+            discordWebhookAddress: null | string;
+            ntfyAddress: string;
+            ntfyTopic: string;
+            ntfyToken: null | string;
+        };
+        TestNotificationChannelResponse: {
+            summary: string;
         };
         TestOidcSettingsRequest: {
             issuer: string;
@@ -1100,6 +1401,22 @@ export interface components {
         };
         UpdateLibrarySettingsResponse: {
             settings: components["schemas"]["GetLibrarySettingsResponse"];
+        };
+        UpdateNotificationSettingsRequest: {
+            discordEnabled: boolean;
+            discordWebhookAddress: null | string;
+            clearDiscordWebhook: boolean;
+            ntfyEnabled: boolean;
+            ntfyAddress: string;
+            ntfyTopic: string;
+            ntfyToken: null | string;
+            clearNtfyToken: boolean;
+            notifyOnRequest: boolean;
+            notifyOnAvailable: boolean;
+            notifyOnFailed: boolean;
+        };
+        UpdateNotificationSettingsResponse: {
+            settings: components["schemas"]["GetNotificationSettingsResponse"];
         };
         UpdateOidcSettingsRequest: {
             enabled: boolean;
@@ -1575,6 +1892,208 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    ListFollows: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ListFollowsResponse"];
+                };
+            };
+        };
+    };
+    CreateFollow: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FollowEndpointsCreateFollowBody"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CreateFollowResponse"];
+                };
+            };
+        };
+    };
+    DeleteFollow: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeleteFollowResponse"];
+                };
+            };
+        };
+    };
+    CheckFollows: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CheckFollowsResponse"];
+                };
+            };
+        };
+    };
+    ListReadingList: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ListReadingListResponse"];
+                };
+            };
+        };
+    };
+    ImportGoodreadsCsv: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReadingListEndpointsImportGoodreadsBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportGoodreadsCsvResponse"];
+                };
+            };
+        };
+    };
+    SyncHardcoverWantToRead: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReadingListEndpointsSyncHardcoverBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SyncHardcoverWantToReadResponse"];
+                };
+            };
+        };
+    };
+    RequestReadingListEntry: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReadingListEndpointsRequestEntryBody"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RequestReadingListEntryResponse"];
+                };
+            };
+        };
+    };
+    DeleteReadingListEntry: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeleteReadingListEntryResponse"];
+                };
             };
         };
     };
@@ -2164,6 +2683,97 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TestDownloadClientConnectionResponse"];
+                };
+            };
+        };
+    };
+    GetNotificationSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GetNotificationSettingsResponse"];
+                };
+            };
+        };
+    };
+    UpdateNotificationSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateNotificationSettingsRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UpdateNotificationSettingsResponse"];
+                };
+            };
+        };
+    };
+    TestNotificationChannel: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TestNotificationChannelRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TestNotificationChannelResponse"];
+                };
+            };
+        };
+    };
+    GetRecentLogs: {
+        parameters: {
+            query?: {
+                level?: string;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GetRecentLogsResponse"];
                 };
             };
         };

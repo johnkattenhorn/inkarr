@@ -121,6 +121,59 @@ public sealed class HardcoverCatalogClient(IHttpClientFactory httpClientFactory,
             : Error.NotFound("book.not_found", "Book not found on Hardcover.");
     }
 
+    public async Task<ErrorOr<IReadOnlyList<CatalogBook>>> GetWantToReadAsync(
+        string token,
+        int limit,
+        CancellationToken cancellationToken)
+    {
+        var gql = """
+            query WantToRead($limit: Int!) {
+              me {
+                user_books(where: {status_id: {_eq: 1}}, order_by: {updated_at: desc}, limit: $limit) {
+                  book {
+                    __FIELDS__
+                  }
+                }
+              }
+            }
+            """.Replace("__FIELDS__", BookFields, StringComparison.Ordinal);
+
+        var result = await QueryAsync(token, gql, new { limit = Math.Clamp(limit, 1, 200) }, cancellationToken);
+        if (result.IsError)
+        {
+            return result.Errors;
+        }
+
+        using var doc = result.Value;
+        var list = new List<CatalogBook>();
+        if (!doc.RootElement.TryGetProperty("me", out var meEl))
+        {
+            return list;
+        }
+
+        var meObj = meEl.ValueKind == JsonValueKind.Array && meEl.GetArrayLength() > 0 ? meEl[0] : meEl;
+        if (meObj.ValueKind != JsonValueKind.Object
+            || !meObj.TryGetProperty("user_books", out var userBooks)
+            || userBooks.ValueKind != JsonValueKind.Array)
+        {
+            return list;
+        }
+
+        foreach (var entry in userBooks.EnumerateArray())
+        {
+            if (entry.TryGetProperty("book", out var bookEl) && bookEl.ValueKind == JsonValueKind.Object)
+            {
+                var parsed = MapBookNode(bookEl);
+                if (parsed is not null)
+                {
+                    list.Add(parsed);
+                }
+            }
+        }
+
+        return list;
+    }
+
     public async Task<ErrorOr<IReadOnlyList<CatalogBook>>> ListByAsync(
         string token,
         string kind,

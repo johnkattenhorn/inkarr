@@ -46,6 +46,63 @@ internal static class SqliteSchemaUpgrader
 
         await EnsureColumnAsync(db, "RetryCount", """ALTER TABLE "requests" ADD COLUMN "RetryCount" INTEGER NOT NULL DEFAULT 0;""", cancellationToken);
         await EnsureColumnAsync(db, "NextRetryAt", """ALTER TABLE "requests" ADD COLUMN "NextRetryAt" TEXT NULL;""", cancellationToken);
+        await EnsureMilestone5TablesAsync(db, cancellationToken);
+    }
+
+    private static async Task EnsureMilestone5TablesAsync(InkarrDbContext db, CancellationToken cancellationToken)
+    {
+        await db.Database.ExecuteSqlRawAsync(
+            """
+            CREATE TABLE IF NOT EXISTS "notification_settings" (
+                "Id" INTEGER NOT NULL CONSTRAINT "PK_notification_settings" PRIMARY KEY AUTOINCREMENT,
+                "DiscordEnabled" INTEGER NOT NULL,
+                "DiscordWebhookProtected" TEXT NOT NULL,
+                "NtfyEnabled" INTEGER NOT NULL,
+                "NtfyAddress" TEXT NOT NULL,
+                "NtfyTopic" TEXT NOT NULL,
+                "NtfyTokenProtected" TEXT NOT NULL,
+                "NotifyOnRequest" INTEGER NOT NULL,
+                "NotifyOnAvailable" INTEGER NOT NULL,
+                "NotifyOnFailed" INTEGER NOT NULL,
+                "UpdatedAt" TEXT NOT NULL
+            );
+            """,
+            cancellationToken);
+
+        await db.Database.ExecuteSqlRawAsync(
+            """
+            CREATE TABLE IF NOT EXISTS "follows" (
+                "Id" TEXT NOT NULL CONSTRAINT "PK_follows" PRIMARY KEY,
+                "UserId" TEXT NOT NULL,
+                "Kind" TEXT NOT NULL,
+                "TargetKey" TEXT NOT NULL,
+                "TargetName" TEXT NOT NULL,
+                "AutoRequest" INTEGER NOT NULL,
+                "SeenBookRefsCsv" TEXT NOT NULL,
+                "LastCheckedAt" TEXT NULL,
+                "CreatedAt" TEXT NOT NULL
+            );
+            CREATE UNIQUE INDEX IF NOT EXISTS "IX_follows_UserId_TargetKey" ON "follows" ("UserId", "TargetKey");
+            """,
+            cancellationToken);
+
+        await db.Database.ExecuteSqlRawAsync(
+            """
+            CREATE TABLE IF NOT EXISTS "reading_list_entries" (
+                "Id" TEXT NOT NULL CONSTRAINT "PK_reading_list_entries" PRIMARY KEY,
+                "UserId" TEXT NOT NULL,
+                "Source" TEXT NOT NULL,
+                "ExternalId" TEXT NOT NULL,
+                "Title" TEXT NOT NULL,
+                "PrimaryAuthor" TEXT NOT NULL,
+                "Isbn13" TEXT NULL,
+                "MatchedBookRef" TEXT NULL,
+                "RequestId" TEXT NULL,
+                "LastSyncedAt" TEXT NOT NULL
+            );
+            CREATE UNIQUE INDEX IF NOT EXISTS "IX_reading_list_entries_UserId_Source_ExternalId" ON "reading_list_entries" ("UserId", "Source", "ExternalId");
+            """,
+            cancellationToken);
     }
 
     private static async Task EnsureColumnAsync(

@@ -18,6 +18,12 @@ public sealed class CompositeCatalogService(
     public Task<ErrorOr<string>> TestHardcoverAsync(string token, CancellationToken cancellationToken) =>
         hardcover.TestTokenAsync(token, cancellationToken);
 
+    public Task<ErrorOr<IReadOnlyList<CatalogBook>>> GetHardcoverWantToReadAsync(
+        string token,
+        int limit,
+        CancellationToken cancellationToken) =>
+        hardcover.GetWantToReadAsync(token, limit, cancellationToken);
+
     public async Task<ErrorOr<IReadOnlyList<CatalogDiscoverRow>>> GetDiscoverRowsAsync(
         CatalogRuntimeConfig config,
         CancellationToken cancellationToken)
