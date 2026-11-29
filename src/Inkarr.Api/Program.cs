@@ -4,8 +4,11 @@ using Inkarr.Api.Endpoints;
 using Inkarr.Api.Health;
 using Inkarr.Api.OpenApi;
 using Inkarr.Api.Options;
+using Inkarr.Api.Security;
 using Inkarr.Features;
 using Inkarr.Infrastructure;
+using Inkarr.Infrastructure.Security;
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
 using Microsoft.Extensions.Options;
@@ -41,10 +44,19 @@ var dataDir = builder.Configuration["Inkarr:DataDir"]
     ?? Environment.GetEnvironmentVariable("DATA_DIR")
     ?? "./data";
 var dbPath = Path.Combine(dataDir, "inkarr.db");
+var dp = builder.Services.AddDataProtection().SetApplicationName("Inkarr");
+if (!isOpenApiGen)
+{
+    var keysDir = new DirectoryInfo(Path.Combine(Path.GetFullPath(dataDir), "keys"));
+    keysDir.Create();
+    dp.PersistKeysToFileSystem(keysDir);
+}
+builder.Services.AddSingleton<ISecretProtector, DataProtectionSecretProtector>();
 
 builder.Services.ConfigureHttpJsonOptions(static o =>
 {
     o.SerializerOptions.NumberHandling = JsonNumberHandling.Strict;
+    o.SerializerOptions.Converters.Add(new JsonStringEnumConverter());
 });
 
 builder.Services.AddProblemDetails();
@@ -74,9 +86,14 @@ app.UseForwardedHeaders();
 app.UseSecurityHeaders(static policies => policies
     .AddDefaultApiSecurityHeaders());
 app.UseExceptionHandler();
+app.UseMiddleware<SessionAuthMiddleware>();
 
 app.MapHealthEndpoints();
 app.MapSystemEndpoints();
+app.MapAuthEndpoints();
+app.MapUserEndpoints();
+app.MapInviteEndpoints();
+app.MapSettingsEndpoints();
 
 app.MapOpenApi();
 if (app.Environment.IsDevelopment())

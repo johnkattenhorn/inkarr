@@ -1,4 +1,5 @@
 using Inkarr.Infrastructure.Persistence;
+using Inkarr.Infrastructure.Security;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -24,6 +25,15 @@ public static class InfrastructureServiceCollectionExtensions
         };
 
         services.AddSingleton(TimeProvider.System);
+        services.AddSingleton<IPasswordHasher, Pbkdf2PasswordHasher>();
+        services.AddSingleton<ITokenGenerator, RandomTokenGenerator>();
+        services.AddSingleton<IRateLimiter, InMemoryRateLimiter>();
+        services.AddSingleton<IOidcClient, OidcClient>();
+        services.AddHttpClient(OidcClient.HttpClientName, static client =>
+        {
+            client.Timeout = TimeSpan.FromSeconds(15);
+        });
+
         services.AddDbContext<InkarrDbContext>(options => options.UseSqlite(builder.ConnectionString));
         services.AddHealthChecks().AddDbContextCheck<InkarrDbContext>("database", tags: ["ready"]);
 

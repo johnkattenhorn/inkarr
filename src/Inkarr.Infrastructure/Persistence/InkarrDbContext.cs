@@ -1,4 +1,5 @@
 using Inkarr.Domain.Requests;
+using Inkarr.Domain.Settings;
 using Inkarr.Domain.Users;
 using Microsoft.EntityFrameworkCore;
 
@@ -7,6 +8,9 @@ namespace Inkarr.Infrastructure.Persistence;
 public sealed class InkarrDbContext(DbContextOptions<InkarrDbContext> options) : DbContext(options)
 {
     public DbSet<User> Users => Set<User>();
+    public DbSet<UserSession> Sessions => Set<UserSession>();
+    public DbSet<InviteLink> Invites => Set<InviteLink>();
+    public DbSet<OidcSettings> OidcSettings => Set<OidcSettings>();
     public DbSet<BookRequest> Requests => Set<BookRequest>();
 
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)

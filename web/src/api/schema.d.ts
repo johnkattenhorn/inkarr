@@ -11,10 +11,234 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Returns Inkarr version, setup status, and summary counts. */
+        /** Returns Inkarr version, setup status, signed-in user, and SSO config. */
         get: operations["GetSystemStatus"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/auth/setup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Creates the initial owner account on first start. */
+        post: operations["SetupOwner"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/auth/login": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Signs in with username and password. */
+        post: operations["Login"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/auth/logout": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Ends the current session. */
+        post: operations["Logout"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/auth/oidc/start": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Redirects the browser to the configured OIDC provider. */
+        get: operations["StartOidcLogin"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/auth/oidc/callback": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Handles the OIDC authorization code callback. */
+        get: operations["CompleteOidcLogin"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/users": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lists all household users and their request counts. */
+        get: operations["ListUsers"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/users/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Updates a user's role, permissions, or disabled state. */
+        put: operations["UpdateUserAccess"];
+        post?: never;
+        /** Deletes a non-owner user account and revokes its sessions. */
+        delete: operations["DeleteUser"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/invites": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lists invite links and usage counts. */
+        get: operations["ListInvites"];
+        put?: never;
+        /** Creates a new invite link and returns its one-time token. */
+        post: operations["CreateInvite"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/invites/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Revokes an active invite link. */
+        delete: operations["RevokeInvite"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/invites/public/{token}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Checks whether a public invite token is valid. */
+        get: operations["GetInviteInfo"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/invites/public/{token}/redeem": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Redeems an invite link to create a user account and sign in. */
+        post: operations["RedeemInvite"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/settings/oidc": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Returns OIDC SSO settings with secrets masked. */
+        get: operations["GetOidcSettings"];
+        /** Updates OIDC SSO settings and encrypts any provided client secret. */
+        put: operations["UpdateOidcSettings"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/settings/oidc/test": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Tests OIDC discovery and JWKS reachability. */
+        post: operations["TestOidcSettings"];
         delete?: never;
         options?: never;
         head?: never;
@@ -25,11 +249,157 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        AuthEndpointsAuthUserResponse: {
+            user: components["schemas"]["UserSummary"];
+        };
+        AuthEndpointsLoginBody: {
+            username: string;
+            password: string;
+        };
+        CreateInviteResponse: {
+            id: components["schemas"]["InviteId"];
+            token: string;
+            label: string;
+            /** Format: date-time */
+            expiresAt: string;
+            /** Format: int32 */
+            maxUses: null | number;
+        };
+        DeleteUserResponse: {
+            deleted: boolean;
+        };
+        /** @enum {unknown} */
+        EbookFormat: "Any" | "Epub" | "Kepub" | "Azw3" | "Mobi" | "Pdf";
+        GetInviteInfoResponse: {
+            valid: boolean;
+            label: string;
+            /** Format: date-time */
+            expiresAt: null | string;
+        };
+        GetOidcSettingsResponse: {
+            enabled: boolean;
+            issuer: string;
+            clientId: string;
+            hasClientSecret: boolean;
+            buttonLabel: string;
+            usernameClaim: string;
+            hidePasswordForm: boolean;
+            autoLaunch: boolean;
+        };
         GetSystemStatusResponse: {
             version: string;
             setupRequired: boolean;
             /** Format: int32 */
             requestCount: number;
+            user: null | components["schemas"]["UserSummary"];
+            sso: null | components["schemas"]["GetSystemStatusSsoInfo"];
+        };
+        GetSystemStatusSsoInfo: {
+            buttonLabel: string;
+            hidePasswordForm: boolean;
+            autoLaunch: boolean;
+        };
+        InviteEndpointsCreateInviteBody: {
+            label: null | string;
+            /** Format: int32 */
+            expiresInDays: number;
+            /** Format: int32 */
+            maxUses: null | number;
+        };
+        InviteEndpointsRedeemInviteBody: {
+            username: string;
+            email: null | string;
+            password: string;
+        };
+        /** Format: uuid */
+        InviteId: string;
+        ListInvitesInviteRow: {
+            id: components["schemas"]["InviteId"];
+            label: string;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            expiresAt: string;
+            /** Format: int32 */
+            maxUses: null | number;
+            /** Format: int32 */
+            usesCount: number;
+            isRevoked: boolean;
+            isUsable: boolean;
+        };
+        ListInvitesResponse: {
+            invites: components["schemas"]["ListInvitesInviteRow"][];
+        };
+        ListUsersResponse: {
+            users: components["schemas"]["ListUsersUserRow"][];
+        };
+        ListUsersUserRow: {
+            user: components["schemas"]["UserSummary"];
+            /** Format: int32 */
+            requestCount: number;
+            /** Format: int32 */
+            availableCount: number;
+        };
+        LogoutSessionResponse: {
+            signedOut: boolean;
+        };
+        RevokeInviteResponse: {
+            revoked: boolean;
+        };
+        SetupOwnerRequest: {
+            username: string;
+            email: null | string;
+            password: string;
+        };
+        TestOidcSettingsRequest: {
+            issuer: string;
+        };
+        TestOidcSettingsResponse: {
+            discoveredIssuer: string;
+        };
+        UpdateOidcSettingsRequest: {
+            enabled: boolean;
+            issuer: string;
+            clientId: string;
+            clientSecret: null | string;
+            clearClientSecret: boolean;
+            buttonLabel: string;
+            usernameClaim: string;
+            hidePasswordForm: boolean;
+            autoLaunch: boolean;
+        };
+        UpdateOidcSettingsResponse: {
+            settings: components["schemas"]["GetOidcSettingsResponse"];
+        };
+        UpdateUserAccessResponse: {
+            user: components["schemas"]["UserSummary"];
+        };
+        UserEndpointsUpdateAccessBody: {
+            role: components["schemas"]["UserRole"];
+            canRequest: boolean;
+            autoApprove: boolean;
+            manageRequests: boolean;
+            isDisabled: boolean;
+        };
+        /** Format: uuid */
+        UserId: string;
+        /** @enum {unknown} */
+        UserRole: "User" | "Admin" | "Owner";
+        UserSummary: {
+            id: components["schemas"]["UserId"];
+            username: string;
+            email: null | string;
+            role: string;
+            isAdmin: boolean;
+            canRequest: boolean;
+            autoApprove: boolean;
+            manageRequests: boolean;
+            preferredFormat: components["schemas"]["EbookFormat"];
+            isDisabled: boolean;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            lastLoginAt: null | string;
         };
     };
     responses: never;
@@ -56,6 +426,364 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["GetSystemStatusResponse"];
+                };
+            };
+        };
+    };
+    SetupOwner: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetupOwnerRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AuthEndpointsAuthUserResponse"];
+                };
+            };
+        };
+    };
+    Login: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AuthEndpointsLoginBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AuthEndpointsAuthUserResponse"];
+                };
+            };
+        };
+    };
+    Logout: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LogoutSessionResponse"];
+                };
+            };
+        };
+    };
+    StartOidcLogin: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    CompleteOidcLogin: {
+        parameters: {
+            query?: {
+                state?: string;
+                code?: string;
+                error?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ListUsers: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ListUsersResponse"];
+                };
+            };
+        };
+    };
+    UpdateUserAccess: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UserEndpointsUpdateAccessBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UpdateUserAccessResponse"];
+                };
+            };
+        };
+    };
+    DeleteUser: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeleteUserResponse"];
+                };
+            };
+        };
+    };
+    ListInvites: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ListInvitesResponse"];
+                };
+            };
+        };
+    };
+    CreateInvite: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InviteEndpointsCreateInviteBody"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CreateInviteResponse"];
+                };
+            };
+        };
+    };
+    RevokeInvite: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RevokeInviteResponse"];
+                };
+            };
+        };
+    };
+    GetInviteInfo: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GetInviteInfoResponse"];
+                };
+            };
+        };
+    };
+    RedeemInvite: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InviteEndpointsRedeemInviteBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AuthEndpointsAuthUserResponse"];
+                };
+            };
+        };
+    };
+    GetOidcSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GetOidcSettingsResponse"];
+                };
+            };
+        };
+    };
+    UpdateOidcSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateOidcSettingsRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UpdateOidcSettingsResponse"];
+                };
+            };
+        };
+    };
+    TestOidcSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TestOidcSettingsRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TestOidcSettingsResponse"];
                 };
             };
         };

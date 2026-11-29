@@ -23,7 +23,14 @@ export default tseslint.config(
       '@typescript-eslint/consistent-type-definitions': ['error', 'type'],
       '@typescript-eslint/no-unsafe-type-assertion': 'error',
       '@eslint-community/eslint-comments/require-description': 'error',
-      'max-lines-per-function': ['warn', { max: 80, skipBlankLines: true, skipComments: true }],
+      'max-lines-per-function': ['error', { max: 60, skipBlankLines: true, skipComments: true }],
+    },
+  },
+  {
+    // JSX component bodies naturally carry declarative form markup.
+    files: ['**/*.tsx'],
+    rules: {
+      'max-lines-per-function': ['error', { max: 160, skipBlankLines: true, skipComments: true }],
     },
   },
 );

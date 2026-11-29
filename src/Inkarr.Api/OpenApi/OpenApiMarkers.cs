@@ -8,6 +8,8 @@ using Vogen;
 namespace Inkarr.Api.OpenApi;
 
 [OpenApiMarker<UserId>]
+[OpenApiMarker<SessionId>]
+[OpenApiMarker<InviteId>]
 [OpenApiMarker<RequestId>]
 [OpenApiMarker<BookRef>]
 internal sealed partial class OpenApiMarkers;

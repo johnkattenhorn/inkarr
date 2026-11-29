@@ -10,7 +10,7 @@
         "tags": [
           "Inkarr.Api"
         ],
-        "summary": "Returns Inkarr version, setup status, and summary counts.",
+        "summary": "Returns Inkarr version, setup status, signed-in user, and SSO config.",
         "operationId": "GetSystemStatus",
         "responses": {
           "200": {
@@ -25,15 +25,620 @@
           }
         }
       }
+    },
+    "/api/auth/setup": {
+      "post": {
+        "tags": [
+          "Auth"
+        ],
+        "summary": "Creates the initial owner account on first start.",
+        "operationId": "SetupOwner",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetupOwnerRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthEndpointsAuthUserResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/auth/login": {
+      "post": {
+        "tags": [
+          "Auth"
+        ],
+        "summary": "Signs in with username and password.",
+        "operationId": "Login",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AuthEndpointsLoginBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthEndpointsAuthUserResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/auth/logout": {
+      "post": {
+        "tags": [
+          "Auth"
+        ],
+        "summary": "Ends the current session.",
+        "operationId": "Logout",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LogoutSessionResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/auth/oidc/start": {
+      "get": {
+        "tags": [
+          "Auth"
+        ],
+        "summary": "Redirects the browser to the configured OIDC provider.",
+        "operationId": "StartOidcLogin",
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/auth/oidc/callback": {
+      "get": {
+        "tags": [
+          "Auth"
+        ],
+        "summary": "Handles the OIDC authorization code callback.",
+        "operationId": "CompleteOidcLogin",
+        "parameters": [
+          {
+            "name": "state",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "code",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "error",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/users": {
+      "get": {
+        "tags": [
+          "Users"
+        ],
+        "summary": "Lists all household users and their request counts.",
+        "operationId": "ListUsers",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ListUsersResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/users/{id}": {
+      "put": {
+        "tags": [
+          "Users"
+        ],
+        "summary": "Updates a user's role, permissions, or disabled state.",
+        "operationId": "UpdateUserAccess",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UserEndpointsUpdateAccessBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UpdateUserAccessResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Users"
+        ],
+        "summary": "Deletes a non-owner user account and revokes its sessions.",
+        "operationId": "DeleteUser",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeleteUserResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/invites": {
+      "get": {
+        "tags": [
+          "Invites"
+        ],
+        "summary": "Lists invite links and usage counts.",
+        "operationId": "ListInvites",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ListInvitesResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Invites"
+        ],
+        "summary": "Creates a new invite link and returns its one-time token.",
+        "operationId": "CreateInvite",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InviteEndpointsCreateInviteBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreateInviteResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/invites/{id}": {
+      "delete": {
+        "tags": [
+          "Invites"
+        ],
+        "summary": "Revokes an active invite link.",
+        "operationId": "RevokeInvite",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RevokeInviteResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/invites/public/{token}": {
+      "get": {
+        "tags": [
+          "Invites"
+        ],
+        "summary": "Checks whether a public invite token is valid.",
+        "operationId": "GetInviteInfo",
+        "parameters": [
+          {
+            "name": "token",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GetInviteInfoResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/invites/public/{token}/redeem": {
+      "post": {
+        "tags": [
+          "Invites"
+        ],
+        "summary": "Redeems an invite link to create a user account and sign in.",
+        "operationId": "RedeemInvite",
+        "parameters": [
+          {
+            "name": "token",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InviteEndpointsRedeemInviteBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthEndpointsAuthUserResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/settings/oidc": {
+      "get": {
+        "tags": [
+          "Settings"
+        ],
+        "summary": "Returns OIDC SSO settings with secrets masked.",
+        "operationId": "GetOidcSettings",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GetOidcSettingsResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Settings"
+        ],
+        "summary": "Updates OIDC SSO settings and encrypts any provided client secret.",
+        "operationId": "UpdateOidcSettings",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateOidcSettingsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UpdateOidcSettingsResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/settings/oidc/test": {
+      "post": {
+        "tags": [
+          "Settings"
+        ],
+        "summary": "Tests OIDC discovery and JWKS reachability.",
+        "operationId": "TestOidcSettings",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TestOidcSettingsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TestOidcSettingsResponse"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
     "schemas": {
+      "AuthEndpointsAuthUserResponse": {
+        "required": [
+          "user"
+        ],
+        "type": "object",
+        "properties": {
+          "user": {
+            "$ref": "#/components/schemas/UserSummary"
+          }
+        }
+      },
+      "AuthEndpointsLoginBody": {
+        "required": [
+          "username",
+          "password"
+        ],
+        "type": "object",
+        "properties": {
+          "username": {
+            "type": "string"
+          },
+          "password": {
+            "type": "string"
+          }
+        }
+      },
+      "CreateInviteResponse": {
+        "required": [
+          "id",
+          "token",
+          "label",
+          "expiresAt",
+          "maxUses"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "$ref": "#/components/schemas/InviteId"
+          },
+          "token": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "maxUses": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          }
+        }
+      },
+      "DeleteUserResponse": {
+        "required": [
+          "deleted"
+        ],
+        "type": "object",
+        "properties": {
+          "deleted": {
+            "type": "boolean"
+          }
+        }
+      },
+      "EbookFormat": {
+        "enum": [
+          "Any",
+          "Epub",
+          "Kepub",
+          "Azw3",
+          "Mobi",
+          "Pdf"
+        ]
+      },
+      "GetInviteInfoResponse": {
+        "required": [
+          "valid",
+          "label",
+          "expiresAt"
+        ],
+        "type": "object",
+        "properties": {
+          "valid": {
+            "type": "boolean"
+          },
+          "label": {
+            "type": "string"
+          },
+          "expiresAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          }
+        }
+      },
+      "GetOidcSettingsResponse": {
+        "required": [
+          "enabled",
+          "issuer",
+          "clientId",
+          "hasClientSecret",
+          "buttonLabel",
+          "usernameClaim",
+          "hidePasswordForm",
+          "autoLaunch"
+        ],
+        "type": "object",
+        "properties": {
+          "enabled": {
+            "type": "boolean"
+          },
+          "issuer": {
+            "type": "string"
+          },
+          "clientId": {
+            "type": "string"
+          },
+          "hasClientSecret": {
+            "type": "boolean"
+          },
+          "buttonLabel": {
+            "type": "string"
+          },
+          "usernameClaim": {
+            "type": "string"
+          },
+          "hidePasswordForm": {
+            "type": "boolean"
+          },
+          "autoLaunch": {
+            "type": "boolean"
+          }
+        }
+      },
       "GetSystemStatusResponse": {
         "required": [
           "version",
           "setupRequired",
-          "requestCount"
+          "requestCount",
+          "user",
+          "sso"
         ],
         "type": "object",
         "properties": {
@@ -46,6 +651,428 @@
           "requestCount": {
             "type": "integer",
             "format": "int32"
+          },
+          "user": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/UserSummary"
+              }
+            ]
+          },
+          "sso": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/GetSystemStatusSsoInfo"
+              }
+            ]
+          }
+        }
+      },
+      "GetSystemStatusSsoInfo": {
+        "required": [
+          "buttonLabel",
+          "hidePasswordForm",
+          "autoLaunch"
+        ],
+        "type": "object",
+        "properties": {
+          "buttonLabel": {
+            "type": "string"
+          },
+          "hidePasswordForm": {
+            "type": "boolean"
+          },
+          "autoLaunch": {
+            "type": "boolean"
+          }
+        }
+      },
+      "InviteEndpointsCreateInviteBody": {
+        "required": [
+          "label",
+          "expiresInDays",
+          "maxUses"
+        ],
+        "type": "object",
+        "properties": {
+          "label": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "expiresInDays": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "maxUses": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          }
+        }
+      },
+      "InviteEndpointsRedeemInviteBody": {
+        "required": [
+          "username",
+          "email",
+          "password"
+        ],
+        "type": "object",
+        "properties": {
+          "username": {
+            "type": "string"
+          },
+          "email": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "password": {
+            "type": "string"
+          }
+        }
+      },
+      "InviteId": {
+        "type": "string",
+        "format": "uuid"
+      },
+      "ListInvitesInviteRow": {
+        "required": [
+          "id",
+          "label",
+          "createdAt",
+          "expiresAt",
+          "maxUses",
+          "usesCount",
+          "isRevoked",
+          "isUsable"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "$ref": "#/components/schemas/InviteId"
+          },
+          "label": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "maxUses": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "usesCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "isRevoked": {
+            "type": "boolean"
+          },
+          "isUsable": {
+            "type": "boolean"
+          }
+        }
+      },
+      "ListInvitesResponse": {
+        "required": [
+          "invites"
+        ],
+        "type": "object",
+        "properties": {
+          "invites": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ListInvitesInviteRow"
+            }
+          }
+        }
+      },
+      "ListUsersResponse": {
+        "required": [
+          "users"
+        ],
+        "type": "object",
+        "properties": {
+          "users": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ListUsersUserRow"
+            }
+          }
+        }
+      },
+      "ListUsersUserRow": {
+        "required": [
+          "user",
+          "requestCount",
+          "availableCount"
+        ],
+        "type": "object",
+        "properties": {
+          "user": {
+            "$ref": "#/components/schemas/UserSummary"
+          },
+          "requestCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "availableCount": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "LogoutSessionResponse": {
+        "required": [
+          "signedOut"
+        ],
+        "type": "object",
+        "properties": {
+          "signedOut": {
+            "type": "boolean"
+          }
+        }
+      },
+      "RevokeInviteResponse": {
+        "required": [
+          "revoked"
+        ],
+        "type": "object",
+        "properties": {
+          "revoked": {
+            "type": "boolean"
+          }
+        }
+      },
+      "SetupOwnerRequest": {
+        "required": [
+          "username",
+          "email",
+          "password"
+        ],
+        "type": "object",
+        "properties": {
+          "username": {
+            "type": "string"
+          },
+          "email": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "password": {
+            "type": "string"
+          }
+        }
+      },
+      "TestOidcSettingsRequest": {
+        "required": [
+          "issuer"
+        ],
+        "type": "object",
+        "properties": {
+          "issuer": {
+            "type": "string"
+          }
+        }
+      },
+      "TestOidcSettingsResponse": {
+        "required": [
+          "discoveredIssuer"
+        ],
+        "type": "object",
+        "properties": {
+          "discoveredIssuer": {
+            "type": "string"
+          }
+        }
+      },
+      "UpdateOidcSettingsRequest": {
+        "required": [
+          "enabled",
+          "issuer",
+          "clientId",
+          "clientSecret",
+          "clearClientSecret",
+          "buttonLabel",
+          "usernameClaim",
+          "hidePasswordForm",
+          "autoLaunch"
+        ],
+        "type": "object",
+        "properties": {
+          "enabled": {
+            "type": "boolean"
+          },
+          "issuer": {
+            "type": "string"
+          },
+          "clientId": {
+            "type": "string"
+          },
+          "clientSecret": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "clearClientSecret": {
+            "type": "boolean"
+          },
+          "buttonLabel": {
+            "type": "string"
+          },
+          "usernameClaim": {
+            "type": "string"
+          },
+          "hidePasswordForm": {
+            "type": "boolean"
+          },
+          "autoLaunch": {
+            "type": "boolean"
+          }
+        }
+      },
+      "UpdateOidcSettingsResponse": {
+        "required": [
+          "settings"
+        ],
+        "type": "object",
+        "properties": {
+          "settings": {
+            "$ref": "#/components/schemas/GetOidcSettingsResponse"
+          }
+        }
+      },
+      "UpdateUserAccessResponse": {
+        "required": [
+          "user"
+        ],
+        "type": "object",
+        "properties": {
+          "user": {
+            "$ref": "#/components/schemas/UserSummary"
+          }
+        }
+      },
+      "UserEndpointsUpdateAccessBody": {
+        "required": [
+          "role",
+          "canRequest",
+          "autoApprove",
+          "manageRequests",
+          "isDisabled"
+        ],
+        "type": "object",
+        "properties": {
+          "role": {
+            "$ref": "#/components/schemas/UserRole"
+          },
+          "canRequest": {
+            "type": "boolean"
+          },
+          "autoApprove": {
+            "type": "boolean"
+          },
+          "manageRequests": {
+            "type": "boolean"
+          },
+          "isDisabled": {
+            "type": "boolean"
+          }
+        }
+      },
+      "UserId": {
+        "type": "string",
+        "format": "uuid"
+      },
+      "UserRole": {
+        "enum": [
+          "User",
+          "Admin",
+          "Owner"
+        ]
+      },
+      "UserSummary": {
+        "required": [
+          "id",
+          "username",
+          "email",
+          "role",
+          "isAdmin",
+          "canRequest",
+          "autoApprove",
+          "manageRequests",
+          "preferredFormat",
+          "isDisabled",
+          "createdAt",
+          "lastLoginAt"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "$ref": "#/components/schemas/UserId"
+          },
+          "username": {
+            "type": "string"
+          },
+          "email": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "role": {
+            "type": "string"
+          },
+          "isAdmin": {
+            "type": "boolean"
+          },
+          "canRequest": {
+            "type": "boolean"
+          },
+          "autoApprove": {
+            "type": "boolean"
+          },
+          "manageRequests": {
+            "type": "boolean"
+          },
+          "preferredFormat": {
+            "$ref": "#/components/schemas/EbookFormat"
+          },
+          "isDisabled": {
+            "type": "boolean"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "lastLoginAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
           }
         }
       }
@@ -54,6 +1081,18 @@
   "tags": [
     {
       "name": "Inkarr.Api"
+    },
+    {
+      "name": "Auth"
+    },
+    {
+      "name": "Users"
+    },
+    {
+      "name": "Invites"
+    },
+    {
+      "name": "Settings"
     }
   ]
 }
