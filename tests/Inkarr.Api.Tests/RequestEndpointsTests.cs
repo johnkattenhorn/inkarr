@@ -70,6 +70,14 @@ internal sealed class RequestEndpointsTests : IAsyncDisposable
         await Assert.That(ownerApprove.StatusCode).IsEqualTo(HttpStatusCode.OK);
         var approved = await ownerApprove.Content.ReadFromJsonAsync<ApproveBookRequest.Response>(JsonOptions);
         await Assert.That(approved!.Request.Status).IsEqualTo("Searching");
+
+        using var listRequests = await owner.GetAsync(new Uri("/api/requests", UriKind.Relative));
+        await Assert.That(listRequests.StatusCode).IsEqualTo(HttpStatusCode.OK);
+        var listed = await listRequests.Content.ReadFromJsonAsync<ListBookRequests.Response>(JsonOptions);
+        await Assert.That(listed!.Requests.Count).IsEqualTo(1);
+
+        using var listInvites = await owner.GetAsync(new Uri("/api/invites", UriKind.Relative));
+        await Assert.That(listInvites.StatusCode).IsEqualTo(HttpStatusCode.OK);
     }
 
     private static async Task VerifyMaskedIntegrationSettingsAsync(HttpClient owner)

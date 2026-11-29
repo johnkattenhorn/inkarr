@@ -23,7 +23,8 @@ RUN dotnet publish src/Inkarr.Api/Inkarr.Api.csproj -c Release --no-restore -p:O
 # Stage 3: Minimal runtime image
 FROM mcr.microsoft.com/dotnet/aspnet:10.0-alpine AS runtime
 WORKDIR /app
-RUN addgroup -S inkarr && adduser -S -G inkarr inkarr \
+RUN apk add --no-cache sqlite \
+    && addgroup -S inkarr && adduser -S -G inkarr inkarr \
     && mkdir -p /data /ebooks \
     && chown -R inkarr:inkarr /app /data /ebooks
 COPY --from=api-build --chown=inkarr:inkarr /app ./

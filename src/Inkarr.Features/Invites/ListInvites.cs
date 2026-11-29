@@ -29,8 +29,8 @@ public static class ListInvites
             var now = clock.GetUtcNow();
             var items = await db.Invites
                 .AsNoTracking()
-                .OrderByDescending(static i => i.CreatedAt)
                 .ToListAsync(cancellationToken);
+            items.Sort(static (a, b) => b.CreatedAt.CompareTo(a.CreatedAt));
 
             var rows = items.Select(i => new InviteRow(
                 i.Id,

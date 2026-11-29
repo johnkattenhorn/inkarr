@@ -33,9 +33,8 @@ public static class ListBookRequests
                 query = query.Where(r => r.Status == status);
             }
 
-            var items = await query
-                .OrderByDescending(static r => r.UpdatedAt)
-                .ToListAsync(cancellationToken);
+            var items = await query.ToListAsync(cancellationToken);
+            items.Sort(static (a, b) => b.UpdatedAt.CompareTo(a.UpdatedAt));
 
             var usernames = await db.Users
                 .AsNoTracking()
