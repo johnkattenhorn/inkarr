@@ -1,0 +1,51 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  dotnet:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+      - name: Restore
+        run: dotnet restore Inkarr.slnx --locked-mode
+      - name: Build & Generate OpenAPI
+        run: dotnet build Inkarr.slnx --no-restore -c Release
+      - name: Verify OpenAPI Spec Up-to-date
+        run: git diff --exit-code openapi/
+      - name: Format Check
+        run: dotnet format Inkarr.slnx --verify-no-changes --no-restore
+      - name: Test
+        run: dotnet test --solution Inkarr.slnx --no-build -c Release
+
+  web:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - name: Install
+        run: npm ci
+      - name: Typecheck, Lint & Format
+        run: npm run check
+      - name: Verify Generated API Client
+        run: npm run api:check
+      - name: Test
+        run: npm test
+      - name: Build
+        run: npm run build

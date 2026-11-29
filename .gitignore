@@ -1,0 +1,32 @@
+# .NET
+bin/
+obj/
+*.user
+*.suo
+*.cache
+TestResults/
+coverage/
+*.trx
+*.db
+*.db-shm
+*.db-wal
+
+# Node / Web
+web/node_modules/
+web/dist/
+web/.vite/
+web/coverage/
+src/Inkarr.Api/wwwroot/
+
+# Runtime / Local data
+data/
+.env
+.env.local
+
+# IDE / OS
+.vs/
+.idea/
+.vscode/*
+!.vscode/extensions.json
+.DS_Store
+Thumbs.db

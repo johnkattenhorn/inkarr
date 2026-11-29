@@ -1,0 +1,13 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Inkarr.Domain/Inkarr.Domain.csproj" />
+    <Project Path="src/Inkarr.Infrastructure/Inkarr.Infrastructure.csproj" />
+    <Project Path="src/Inkarr.Features/Inkarr.Features.csproj" />
+    <Project Path="src/Inkarr.Api/Inkarr.Api.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Inkarr.Domain.Tests/Inkarr.Domain.Tests.csproj" />
+    <Project Path="tests/Inkarr.Features.Tests/Inkarr.Features.Tests.csproj" />
+    <Project Path="tests/Inkarr.Api.Tests/Inkarr.Api.Tests.csproj" />
+  </Folder>
+</Solution>

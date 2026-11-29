@@ -1,0 +1,39 @@
+<Project>
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Version>0.1.0</Version>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <AnalysisLevel>latest-all</AnalysisLevel>
+    <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
+    <NuGetAudit>true</NuGetAudit>
+    <NuGetAuditMode>all</NuGetAuditMode>
+    <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
+    <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
+    <CentralPackageTransitivePinningEnabled>true</CentralPackageTransitivePinningEnabled>
+  </PropertyGroup>
+
+  <!-- Use cases live in Inkarr.Features so every host can call them without seeing HttpContext. -->
+  <Target Name="FeaturesStayHostNeutral" BeforeTargets="CoreCompile"
+          Condition="$(MSBuildProjectName.EndsWith('.Features'))">
+    <ItemGroup>
+      <_HostReference Include="@(FrameworkReference)" Condition="'%(Identity)' == 'Microsoft.AspNetCore.App'" />
+      <_HostReference Include="@(PackageReference)" Condition="$([System.String]::Copy('%(Identity)').StartsWith('Microsoft.AspNetCore'))" />
+    </ItemGroup>
+    <Error Condition="'$(UsingMicrosoftNETSdkWeb)' == 'true' or '$(UsingMicrosoftNETSdkRazor)' == 'true' or '@(_HostReference)' != ''"
+           Text="$(MSBuildProjectName) holds the use cases that every host calls, so it may not use the Web or Razor SDK or reference ASP.NET Core (@(_HostReference)). Put host code in Inkarr.Api." />
+  </Target>
+
+  <!-- Inkarr.Domain holds entities, Vogen IDs, value objects, and pure rules — zero I/O or project references. -->
+  <Target Name="DomainStaysPure" BeforeTargets="CoreCompile"
+          Condition="$(MSBuildProjectName.EndsWith('.Domain'))">
+    <ItemGroup>
+      <_IoReference Include="@(ProjectReference)" />
+      <_IoReference Include="@(FrameworkReference)" Condition="'%(Identity)' == 'Microsoft.AspNetCore.App'" />
+      <_IoReference Include="@(PackageReference)" Condition="$([System.Text.RegularExpressions.Regex]::IsMatch('%(Identity)', '^(Microsoft\.EntityFrameworkCore|Npgsql|Microsoft\.AspNetCore|Microsoft\.Extensions\.Http|Aspire\.|Dapper|Microsoft\.Data\.)'))" />
+    </ItemGroup>
+    <Error Condition="'$(UsingMicrosoftNETSdkWeb)' == 'true' or '@(_IoReference)' != ''"
+           Text="$(MSBuildProjectName) holds entities, IDs, value objects, and pure rules, so it may reference only Vogen and ErrorOr, never I/O or another project (@(_IoReference)). Put data access in Inkarr.Infrastructure." />
+  </Target>
+</Project>

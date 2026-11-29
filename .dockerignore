@@ -1,0 +1,12 @@
+.git
+.github
+data
+**/bin
+**/obj
+web/node_modules
+web/dist
+tests
+docs
+*.db
+*.db-shm
+*.db-wal

@@ -1,0 +1,102 @@
+using System.Reflection;
+using System.Text.Json.Serialization;
+using Inkarr.Api.Endpoints;
+using Inkarr.Api.Health;
+using Inkarr.Api.OpenApi;
+using Inkarr.Api.Options;
+using Inkarr.Features;
+using Inkarr.Infrastructure;
+using Microsoft.AspNetCore.HttpOverrides;
+using Microsoft.Extensions.Diagnostics.HealthChecks;
+using Microsoft.Extensions.Options;
+using OpenTelemetry.Resources;
+using OpenTelemetry.Trace;
+using Scalar.AspNetCore;
+
+var isOpenApiGen = string.Equals(
+    Assembly.GetEntryAssembly()?.GetName().Name,
+    "GetDocument.Insider",
+    StringComparison.Ordinal);
+
+var builder = WebApplication.CreateBuilder(args);
+
+builder.WebHost.ConfigureKestrel(static k => k.AddServerHeader = false);
+builder.Logging.AddJsonConsole(static o => o.IncludeScopes = true);
+
+builder.Services.Configure<ForwardedHeadersOptions>(static options =>
+{
+    options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+});
+
+var optionsBuilder = builder.Services
+    .AddOptions<InkarrOptions>()
+    .BindConfiguration(InkarrOptions.SectionName);
+builder.Services.AddSingleton<IValidateOptions<InkarrOptions>, InkarrOptionsValidator>();
+if (!isOpenApiGen)
+{
+    optionsBuilder.ValidateOnStart();
+}
+
+var dataDir = builder.Configuration["Inkarr:DataDir"]
+    ?? Environment.GetEnvironmentVariable("DATA_DIR")
+    ?? "./data";
+var dbPath = Path.Combine(dataDir, "inkarr.db");
+
+builder.Services.ConfigureHttpJsonOptions(static o =>
+{
+    o.SerializerOptions.NumberHandling = JsonNumberHandling.Strict;
+});
+
+builder.Services.AddProblemDetails();
+builder.Services.AddInkarrInfrastructure(dbPath);
+builder.Services.AddInkarrFeatures();
+
+builder.Services.AddHealthChecks()
+    .AddCheck("self", static () => HealthCheckResult.Healthy(), tags: ["live"]);
+
+builder.Services.AddOpenApi(static o =>
+{
+    o.MapVogenTypesInOpenApiMarkers();
+    o.CreateSchemaReferenceId = static t => t.Type.DeclaringType is { } slice
+        ? $"{slice.Name}{t.Type.Name}"
+        : Microsoft.AspNetCore.OpenApi.OpenApiOptions.CreateDefaultSchemaReferenceId(t);
+});
+
+builder.Services.AddOpenTelemetry()
+    .ConfigureResource(static r => r.AddService("inkarr"))
+    .WithTracing(static tracing => tracing
+        .AddAspNetCoreInstrumentation()
+        .AddHttpClientInstrumentation());
+
+var app = builder.Build();
+
+app.UseForwardedHeaders();
+app.UseSecurityHeaders(static policies => policies
+    .AddDefaultApiSecurityHeaders());
+app.UseExceptionHandler();
+
+app.MapHealthEndpoints();
+app.MapSystemEndpoints();
+
+app.MapOpenApi();
+if (app.Environment.IsDevelopment())
+{
+    app.MapScalarApiReference();
+}
+
+app.UseDefaultFiles();
+app.UseStaticFiles();
+
+if (File.Exists(Path.Combine(app.Environment.WebRootPath ?? string.Empty, "index.html")))
+{
+    app.MapFallbackToFile("index.html");
+}
+
+if (!isOpenApiGen)
+{
+    await app.Services.InitializeDatabaseAsync(app.Lifetime.ApplicationStopping);
+}
+
+await app.RunAsync();
+
+internal sealed partial class Program;

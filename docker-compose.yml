@@ -1,0 +1,13 @@
+services:
+  inkarr:
+    build: .
+    container_name: inkarr
+    restart: unless-stopped
+    ports:
+      - "5058:5058"
+    volumes:
+      - ./data:/data
+      - /path/to/ebooks:/ebooks
+    environment:
+      Inkarr__DataDir: /data
+      Inkarr__LibraryDir: /ebooks
