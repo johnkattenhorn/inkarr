@@ -13,6 +13,7 @@ COPY Inkarr.slnx Directory.Build.props Directory.Packages.props global.json nuge
 COPY src/Inkarr.Domain/Inkarr.Domain.csproj src/Inkarr.Domain/packages.lock.json src/Inkarr.Domain/
 COPY src/Inkarr.Infrastructure/Inkarr.Infrastructure.csproj src/Inkarr.Infrastructure/packages.lock.json src/Inkarr.Infrastructure/
 COPY src/Inkarr.Features/Inkarr.Features.csproj src/Inkarr.Features/packages.lock.json src/Inkarr.Features/
+COPY src/Inkarr.ServiceDefaults/Inkarr.ServiceDefaults.csproj src/Inkarr.ServiceDefaults/packages.lock.json src/Inkarr.ServiceDefaults/
 COPY src/Inkarr.Api/Inkarr.Api.csproj src/Inkarr.Api/packages.lock.json src/Inkarr.Api/
 RUN dotnet restore src/Inkarr.Api/Inkarr.Api.csproj --locked-mode
 COPY src/ ./src/

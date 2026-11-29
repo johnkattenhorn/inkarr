@@ -2,7 +2,6 @@ using System.Reflection;
 using System.Text.Json.Serialization;
 using Inkarr.Api.Background;
 using Inkarr.Api.Endpoints;
-using Inkarr.Api.Health;
 using Inkarr.Api.OpenApi;
 using Inkarr.Api.Options;
 using Inkarr.Api.Security;
@@ -10,12 +9,10 @@ using Inkarr.Features;
 using Inkarr.Infrastructure;
 using Inkarr.Infrastructure.Observability;
 using Inkarr.Infrastructure.Security;
+using Inkarr.ServiceDefaults;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.HttpOverrides;
-using Microsoft.Extensions.Diagnostics.HealthChecks;
 using Microsoft.Extensions.Options;
-using OpenTelemetry.Resources;
-using OpenTelemetry.Trace;
 using Scalar.AspNetCore;
 
 var isOpenApiGen = string.Equals(
@@ -24,9 +21,9 @@ var isOpenApiGen = string.Equals(
     StringComparison.Ordinal);
 
 var builder = WebApplication.CreateBuilder(args);
+builder.AddServiceDefaults();
 
 builder.WebHost.ConfigureKestrel(static k => k.AddServerHeader = false);
-builder.Logging.AddJsonConsole(static o => o.IncludeScopes = true);
 
 builder.Services.Configure<ForwardedHeadersOptions>(static options =>
 {
@@ -76,9 +73,6 @@ builder.Services.AddSingleton<ILoggerProvider>(static sp =>
         sp.GetRequiredService<TimeProvider>()));
 builder.Services.AddInkarrFeatures();
 
-builder.Services.AddHealthChecks()
-    .AddCheck("self", static () => HealthCheckResult.Healthy(), tags: ["live"]);
-
 builder.Services.AddOpenApi(static o =>
 {
     o.MapVogenTypesInOpenApiMarkers();
@@ -86,12 +80,6 @@ builder.Services.AddOpenApi(static o =>
         ? $"{slice.Name}{t.Type.Name}"
         : Microsoft.AspNetCore.OpenApi.OpenApiOptions.CreateDefaultSchemaReferenceId(t);
 });
-
-builder.Services.AddOpenTelemetry()
-    .ConfigureResource(static r => r.AddService("inkarr"))
-    .WithTracing(static tracing => tracing
-        .AddAspNetCoreInstrumentation()
-        .AddHttpClientInstrumentation());
 
 var app = builder.Build();
 
@@ -101,7 +89,7 @@ app.UseSecurityHeaders(static policies => policies
 app.UseExceptionHandler();
 app.UseMiddleware<SessionAuthMiddleware>();
 
-app.MapHealthEndpoints();
+app.MapDefaultEndpoints();
 app.MapSystemEndpoints();
 app.MapAuthEndpoints();
 app.MapCatalogEndpoints();

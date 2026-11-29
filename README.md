@@ -22,10 +22,17 @@ Inkarr helps your household discover and request eBooks, hands them off to Chapt
 - [.NET 10 SDK](https://dotnet.microsoft.com/)
 - [Node.js 22+](https://nodejs.org/)
 
-### Run locally
+### Run locally (.NET Aspire)
 
 ```bash
-# Backend (.NET 10 API + Swagger/Scalar at /scalar/v1)
+# One-command dev: starts Inkarr.Api, the Vite React 19 UI, and the Aspire Dashboard
+dotnet run --project src/Inkarr.AppHost
+```
+
+Or run the API and Vite separately:
+
+```bash
+# Backend (.NET 10 API + Scalar docs at /scalar/v1)
 dotnet run --project src/Inkarr.Api
 
 # Frontend (React 19 + Vite dev server, proxies /api to backend)

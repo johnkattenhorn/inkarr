@@ -1,5 +1,6 @@
 <Project>
   <PropertyGroup>
+    <AspireVersion>13.6.5</AspireVersion>
     <AspNetCoreVersion>10.0.14</AspNetCoreVersion>
     <EfCoreVersion>10.0.14</EfCoreVersion>
     <FluentValidationVersion>12.1.1</FluentValidationVersion>
@@ -12,6 +13,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <PackageVersion Include="Aspire.Hosting.JavaScript" Version="$(AspireVersion)" />
     <PackageVersion Include="CsCheck" Version="5.0.1" />
     <PackageVersion Include="ErrorOr" Version="2.1.1" />
     <PackageVersion Include="FluentValidation" Version="$(FluentValidationVersion)" />
@@ -33,6 +35,7 @@
     <PackageVersion Include="OpenTelemetry.Extensions.Hosting" Version="$(OpenTelemetryVersion)" />
     <PackageVersion Include="OpenTelemetry.Instrumentation.AspNetCore" Version="$(OpenTelemetryVersion)" />
     <PackageVersion Include="OpenTelemetry.Instrumentation.Http" Version="$(OpenTelemetryVersion)" />
+    <PackageVersion Include="OpenTelemetry.Instrumentation.Runtime" Version="$(OpenTelemetryVersion)" />
     <PackageVersion Include="Scalar.AspNetCore" Version="2.17.9" />
     <PackageVersion Include="Scrutor" Version="7.0.0" />
     <PackageVersion Include="TUnit" Version="1.80.0" />

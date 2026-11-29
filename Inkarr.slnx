@@ -3,7 +3,9 @@
     <Project Path="src/Inkarr.Domain/Inkarr.Domain.csproj" />
     <Project Path="src/Inkarr.Infrastructure/Inkarr.Infrastructure.csproj" />
     <Project Path="src/Inkarr.Features/Inkarr.Features.csproj" />
+    <Project Path="src/Inkarr.ServiceDefaults/Inkarr.ServiceDefaults.csproj" />
     <Project Path="src/Inkarr.Api/Inkarr.Api.csproj" />
+    <Project Path="src/Inkarr.AppHost/Inkarr.AppHost.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/Inkarr.Domain.Tests/Inkarr.Domain.Tests.csproj" />
