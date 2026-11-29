@@ -7,6 +7,8 @@ import {
   type OidcSettings,
 } from '../api/client.ts';
 import { CatalogSettingsPanel } from './CatalogSettingsPanel.tsx';
+import { ChaptarrSettingsPanel } from './ChaptarrSettingsPanel.tsx';
+import { LibrarySettingsPanel } from './LibrarySettingsPanel.tsx';
 
 type OidcFormProps = {
   readonly initial: OidcSettings;
@@ -172,6 +174,8 @@ export function SettingsPage() {
 
   return (
     <div className="stack-lg">
+      <ChaptarrSettingsPanel />
+      <LibrarySettingsPanel />
       <CatalogSettingsPanel />
       <section className="card stack">
         <div>

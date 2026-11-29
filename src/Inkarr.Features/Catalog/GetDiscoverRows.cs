@@ -1,6 +1,7 @@
 using ErrorOr;
 using Inkarr.Features.Abstractions;
 using Inkarr.Infrastructure.Catalog;
+using Inkarr.Infrastructure.Library;
 using Inkarr.Infrastructure.Persistence;
 using Inkarr.Infrastructure.Security;
 
@@ -26,6 +27,8 @@ public static class GetDiscoverRows
         InkarrDbContext db,
         ISecretProtector secrets,
         ICatalogService catalog,
+        ILibraryService library,
+        LibraryPathOptions libraryPath,
         TimeProvider clock) : IHandler<Request, Response>
     {
         public async Task<ErrorOr<Response>> HandleAsync(Request request, CancellationToken cancellationToken)
@@ -40,7 +43,7 @@ public static class GetDiscoverRows
             var output = new List<DiscoverRowDto>(rowsResult.Value.Count);
             foreach (var row in rowsResult.Value)
             {
-                var items = await CatalogConfigLoader.AnnotateAsync(db, row.Items, cancellationToken);
+                var items = await CatalogConfigLoader.AnnotateAsync(db, secrets, library, libraryPath, clock, row.Items, cancellationToken);
                 output.Add(new DiscoverRowDto(row.Id, row.Title, row.Kind, row.QueryName, items, row.Error));
             }
 

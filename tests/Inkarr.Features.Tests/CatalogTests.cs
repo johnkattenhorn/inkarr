@@ -6,6 +6,7 @@ using Inkarr.Domain.Settings;
 using Inkarr.Domain.Users;
 using Inkarr.Features.Catalog;
 using Inkarr.Infrastructure.Catalog;
+using Inkarr.Infrastructure.Library;
 using Inkarr.Infrastructure.Persistence;
 using Inkarr.Infrastructure.Security;
 using Microsoft.Data.Sqlite;
@@ -18,6 +19,7 @@ namespace Inkarr.Features.Tests;
 internal sealed class CatalogTests : IAsyncDisposable
 {
     private readonly string _dbPath = Path.Combine(Path.GetTempPath(), $"inkarr-cat-{Guid.NewGuid():N}.db");
+    private readonly string _tempLibDir = Path.Combine(Path.GetTempPath(), $"inkarr-lib-{Guid.NewGuid():N}");
     private readonly FakeTimeProvider _clock = new(new DateTimeOffset(2026, 11, 29, 12, 0, 0, TimeSpan.Zero));
     private readonly MemoryCache _cache = new(new MemoryCacheOptions());
     private InkarrDbContext? _db;
@@ -97,7 +99,8 @@ internal sealed class CatalogTests : IAsyncDisposable
         });
 
         var catalog = CreateCatalog(http);
-        var slice = new GetDiscoverRows.Handler(db, new PassThroughSecrets(), catalog, _clock);
+        var library = CreateLibrary(http);
+        var slice = new GetDiscoverRows.Handler(db, new PassThroughSecrets(), catalog, library, new LibraryPathOptions(_tempLibDir), _clock);
 
         var result = await slice.HandleAsync(new GetDiscoverRows.Request(), CancellationToken.None);
 
@@ -115,6 +118,15 @@ internal sealed class CatalogTests : IAsyncDisposable
             new HardcoverCatalogClient(factory, _clock),
             new OpenLibraryCatalogClient(factory),
             new GoogleBooksCatalogClient(factory),
+            _cache);
+    }
+
+    private CompositeLibraryService CreateLibrary(HttpMessageHandler handler)
+    {
+        var factory = new SingleHandlerHttpClientFactory(handler);
+        return new CompositeLibraryService(
+            new BookLoreLibraryClient(factory),
+            new AudiobookshelfLibraryClient(factory),
             _cache);
     }
 

@@ -1,7 +1,10 @@
 using Inkarr.Domain.Books;
+using Inkarr.Domain.Files;
 using Inkarr.Domain.Requests;
 using Inkarr.Domain.Settings;
+using Inkarr.Features.Requests;
 using Inkarr.Infrastructure.Catalog;
+using Inkarr.Infrastructure.Library;
 using Inkarr.Infrastructure.Persistence;
 using Inkarr.Infrastructure.Security;
 using Microsoft.EntityFrameworkCore;
@@ -33,6 +36,10 @@ internal static class CatalogConfigLoader
 
     public static async Task<IReadOnlyList<CatalogBookDto>> AnnotateAsync(
         InkarrDbContext db,
+        ISecretProtector secrets,
+        ILibraryService library,
+        LibraryPathOptions libraryPath,
+        TimeProvider clock,
         IReadOnlyList<CatalogBook> books,
         CancellationToken cancellationToken)
     {
@@ -41,23 +48,65 @@ internal static class CatalogConfigLoader
             return [];
         }
 
+        var libCfg = await RequestConfigLoader.LoadLibraryAsync(db, secrets, libraryPath, clock, cancellationToken);
+        var libItems = await library.GetItemsAsync(libCfg, cancellationToken);
+
         var refs = books.Select(static b => b.Ref).Distinct().ToArray();
         var activeRequests = await db.Requests
             .AsNoTracking()
             .Where(r => refs.Contains(r.BookRef) && r.Status != RequestStatus.Declined)
-            .Select(static r => new { r.BookRef, r.Id, r.Status, r.Progress })
             .ToListAsync(cancellationToken);
 
-        var lookup = activeRequests
+        var reqLookup = activeRequests
             .GroupBy(static r => r.BookRef)
-            .ToDictionary(
-                static g => g.Key,
-                static g =>
-                {
-                    var r = g.First();
-                    return new BookStatusBadge(r.Status.ToString(), r.Id, r.Progress);
-                });
+            .ToDictionary(static g => g.Key, static g => g.First());
 
-        return [.. books.Select(b => CatalogBookDto.From(b, lookup.GetValueOrDefault(b.Ref)))];
+        var output = new List<CatalogBookDto>(books.Count);
+        foreach (var book in books)
+        {
+            reqLookup.TryGetValue(book.Ref, out var req);
+            var owned = library.FindMatch(libItems, book.Title, book.Authors, book.Isbn13);
+            var badge = ResolveBadge(owned, req, libCfg.Settings.Provider, libraryPath.LibraryDirectory);
+            output.Add(CatalogBookDto.From(book, badge));
+        }
+
+        return output;
+    }
+
+    private static BookStatusBadge? ResolveBadge(
+        LibraryItem? owned,
+        BookRequest? req,
+        string provider,
+        string libraryDirectory)
+    {
+        var filePath = req?.ImportedFilePath ?? owned?.FilePath;
+        var canDownload = req is not null
+            && !string.IsNullOrEmpty(filePath)
+            && !SafeFilePath.ResolveWithinRoot(libraryDirectory, filePath).IsError
+            && File.Exists(filePath);
+
+        if (owned is not null)
+        {
+            return new BookStatusBadge(
+                "Available",
+                req?.Id,
+                Progress: 100,
+                owned.ReadLink ?? req?.LibraryLink,
+                canDownload,
+                provider);
+        }
+
+        if (req is not null)
+        {
+            return new BookStatusBadge(
+                req.Status.ToString(),
+                req.Id,
+                req.Progress,
+                req.LibraryLink,
+                canDownload,
+                provider);
+        }
+
+        return null;
     }
 }

@@ -1,6 +1,7 @@
 using ErrorOr;
 using Inkarr.Features.Abstractions;
 using Inkarr.Infrastructure.Catalog;
+using Inkarr.Infrastructure.Library;
 using Inkarr.Infrastructure.Persistence;
 using Inkarr.Infrastructure.Security;
 
@@ -16,6 +17,8 @@ public static class SearchBooks
         InkarrDbContext db,
         ISecretProtector secrets,
         ICatalogService catalog,
+        ILibraryService library,
+        LibraryPathOptions libraryPath,
         TimeProvider clock) : IHandler<Request, Response>
     {
         public async Task<ErrorOr<Response>> HandleAsync(Request request, CancellationToken cancellationToken)
@@ -37,7 +40,7 @@ public static class SearchBooks
                 return result.Errors;
             }
 
-            var items = await CatalogConfigLoader.AnnotateAsync(db, result.Value, cancellationToken);
+            var items = await CatalogConfigLoader.AnnotateAsync(db, secrets, library, libraryPath, clock, result.Value, cancellationToken);
             return new Response(items);
         }
     }

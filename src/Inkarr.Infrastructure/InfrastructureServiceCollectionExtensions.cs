@@ -1,4 +1,6 @@
+using Inkarr.Infrastructure.Acquisition;
 using Inkarr.Infrastructure.Catalog;
+using Inkarr.Infrastructure.Library;
 using Inkarr.Infrastructure.Persistence;
 using Inkarr.Infrastructure.Security;
 using Microsoft.Data.Sqlite;
@@ -9,7 +11,10 @@ namespace Inkarr.Infrastructure;
 
 public static class InfrastructureServiceCollectionExtensions
 {
-    public static IServiceCollection AddInkarrInfrastructure(this IServiceCollection services, string databasePath)
+    public static IServiceCollection AddInkarrInfrastructure(
+        this IServiceCollection services,
+        string databasePath,
+        string libraryDirectory)
     {
         var fullPath = Path.GetFullPath(databasePath);
         var dir = Path.GetDirectoryName(fullPath);
@@ -27,6 +32,7 @@ public static class InfrastructureServiceCollectionExtensions
 
         services.AddMemoryCache();
         services.AddSingleton(TimeProvider.System);
+        services.AddSingleton(new LibraryPathOptions(Path.GetFullPath(libraryDirectory)));
         services.AddSingleton<IPasswordHasher, Pbkdf2PasswordHasher>();
         services.AddSingleton<ITokenGenerator, RandomTokenGenerator>();
         services.AddSingleton<IRateLimiter, InMemoryRateLimiter>();
@@ -35,11 +41,18 @@ public static class InfrastructureServiceCollectionExtensions
         services.AddSingleton<OpenLibraryCatalogClient>();
         services.AddSingleton<GoogleBooksCatalogClient>();
         services.AddSingleton<ICatalogService, CompositeCatalogService>();
+        services.AddSingleton<IChaptarrClient, ChaptarrClient>();
+        services.AddSingleton<BookLoreLibraryClient>();
+        services.AddSingleton<AudiobookshelfLibraryClient>();
+        services.AddSingleton<ILibraryService, CompositeLibraryService>();
 
         services.AddHttpClient(OidcClient.HttpClientName, static c => c.Timeout = TimeSpan.FromSeconds(15));
         services.AddHttpClient(HardcoverCatalogClient.HttpClientName, static c => c.Timeout = TimeSpan.FromSeconds(20));
         services.AddHttpClient(OpenLibraryCatalogClient.HttpClientName, static c => c.Timeout = TimeSpan.FromSeconds(20));
         services.AddHttpClient(GoogleBooksCatalogClient.HttpClientName, static c => c.Timeout = TimeSpan.FromSeconds(20));
+        services.AddHttpClient(ChaptarrClient.HttpClientName, static c => c.Timeout = TimeSpan.FromSeconds(45));
+        services.AddHttpClient(BookLoreLibraryClient.HttpClientName, static c => c.Timeout = TimeSpan.FromSeconds(15));
+        services.AddHttpClient(AudiobookshelfLibraryClient.HttpClientName, static c => c.Timeout = TimeSpan.FromSeconds(15));
 
         services.AddDbContext<InkarrDbContext>(options => options.UseSqlite(builder.ConnectionString));
         services.AddHealthChecks().AddDbContextCheck<InkarrDbContext>("database", tags: ["ready"]);

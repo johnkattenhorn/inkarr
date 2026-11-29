@@ -12,6 +12,12 @@ export type CatalogSettings = components['schemas']['GetCatalogSettingsResponse'
 export type CatalogBook = components['schemas']['CatalogBookDto'];
 export type DiscoverRow = components['schemas']['GetDiscoverRowsDiscoverRowDto'];
 export type UserRole = components['schemas']['UserRole'];
+export type EbookFormat = components['schemas']['EbookFormat'];
+export type RequestDto = components['schemas']['RequestDto'];
+export type ChaptarrSettings = components['schemas']['GetChaptarrSettingsResponse'];
+export type ChaptarrTestResult = components['schemas']['ChaptarrTestResult'];
+export type LibrarySettings = components['schemas']['GetLibrarySettingsResponse'];
+export type LibraryTestResult = components['schemas']['LibraryTestResult'];
 
 export type ApiError = {
   readonly kind: 'network' | 'http';
@@ -170,3 +176,46 @@ export const fetchBookDetail = (bookRef: string, signal?: AbortSignal) =>
       signal,
     }),
   );
+
+export const fetchRequests = (status: string | null, signal?: AbortSignal) =>
+  unwrap(() =>
+    apiClient.GET('/api/requests', {
+      params: { query: { status: status || undefined } },
+      signal,
+    }),
+  );
+
+export const createBookRequest = (
+  body: components['schemas']['RequestEndpointsCreateRequestBody'],
+) => unwrap(() => apiClient.POST('/api/requests', { body }));
+
+export const approveBookRequest = (id: string) =>
+  unwrap(() => apiClient.POST('/api/requests/{id}/approve', { params: { path: { id } } }));
+
+export const declineBookRequest = (id: string) =>
+  unwrap(() => apiClient.POST('/api/requests/{id}/decline', { params: { path: { id } } }));
+
+export const deleteBookRequest = (id: string) =>
+  unwrap(() => apiClient.DELETE('/api/requests/{id}', { params: { path: { id } } }));
+
+export const fetchChaptarrSettings = (signal?: AbortSignal) =>
+  unwrap(() => apiClient.GET('/api/settings/chaptarr', { signal }));
+
+export const updateChaptarrSettings = (
+  body: components['schemas']['UpdateChaptarrSettingsRequest'],
+) => unwrap(() => apiClient.PUT('/api/settings/chaptarr', { body }));
+
+export const testChaptarrConnection = (
+  body: components['schemas']['TestChaptarrConnectionRequest'],
+) => unwrap(() => apiClient.POST('/api/settings/chaptarr/test', { body }));
+
+export const fetchLibrarySettings = (signal?: AbortSignal) =>
+  unwrap(() => apiClient.GET('/api/settings/library', { signal }));
+
+export const updateLibrarySettings = (
+  body: components['schemas']['UpdateLibrarySettingsRequest'],
+) => unwrap(() => apiClient.PUT('/api/settings/library', { body }));
+
+export const testLibraryConnection = (
+  body: components['schemas']['TestLibraryConnectionRequest'],
+) => unwrap(() => apiClient.POST('/api/settings/library/test', { body }));

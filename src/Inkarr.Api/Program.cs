@@ -1,5 +1,6 @@
 using System.Reflection;
 using System.Text.Json.Serialization;
+using Inkarr.Api.Background;
 using Inkarr.Api.Endpoints;
 using Inkarr.Api.Health;
 using Inkarr.Api.OpenApi;
@@ -38,12 +39,17 @@ builder.Services.AddSingleton<IValidateOptions<InkarrOptions>, InkarrOptionsVali
 if (!isOpenApiGen)
 {
     optionsBuilder.ValidateOnStart();
+    builder.Services.AddHostedService<RequestPollingWorker>();
 }
 
 var dataDir = builder.Configuration["Inkarr:DataDir"]
     ?? Environment.GetEnvironmentVariable("DATA_DIR")
     ?? "./data";
+var libraryDir = builder.Configuration["Inkarr:LibraryDir"]
+    ?? Environment.GetEnvironmentVariable("LIBRARY_DIR")
+    ?? "./ebooks";
 var dbPath = Path.Combine(dataDir, "inkarr.db");
+
 var dp = builder.Services.AddDataProtection().SetApplicationName("Inkarr");
 if (!isOpenApiGen)
 {
@@ -51,6 +57,7 @@ if (!isOpenApiGen)
     keysDir.Create();
     dp.PersistKeysToFileSystem(keysDir);
 }
+
 builder.Services.AddSingleton<ISecretProtector, DataProtectionSecretProtector>();
 
 builder.Services.ConfigureHttpJsonOptions(static o =>
@@ -60,7 +67,7 @@ builder.Services.ConfigureHttpJsonOptions(static o =>
 });
 
 builder.Services.AddProblemDetails();
-builder.Services.AddInkarrInfrastructure(dbPath);
+builder.Services.AddInkarrInfrastructure(dbPath, libraryDir);
 builder.Services.AddInkarrFeatures();
 
 builder.Services.AddHealthChecks()
@@ -92,9 +99,11 @@ app.MapHealthEndpoints();
 app.MapSystemEndpoints();
 app.MapAuthEndpoints();
 app.MapCatalogEndpoints();
+app.MapRequestEndpoints();
 app.MapUserEndpoints();
 app.MapInviteEndpoints();
 app.MapSettingsEndpoints();
+app.MapIntegrationSettingsEndpoints();
 
 app.MapOpenApi();
 if (app.Environment.IsDevelopment())

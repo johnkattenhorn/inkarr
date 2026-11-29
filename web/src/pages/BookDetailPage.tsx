@@ -1,15 +1,217 @@
-import { useQuery } from '@tanstack/react-query';
-import { fetchBookDetail } from '../api/client.ts';
+import { useState } from 'react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import {
+  approveBookRequest,
+  createBookRequest,
+  declineBookRequest,
+  fetchBookDetail,
+  type CatalogBook,
+  type EbookFormat,
+  type UserSummary,
+} from '../api/client.ts';
+
+const EBOOK_FORMATS: readonly EbookFormat[] = ['Epub', 'Kepub', 'Azw3', 'Mobi', 'Pdf', 'Any'];
+
+function parseFormat(value: string): EbookFormat {
+  for (const fmt of EBOOK_FORMATS) {
+    if (fmt === value) {
+      return fmt;
+    }
+  }
+  return 'Epub';
+}
+
+type BookActionBarProps = {
+  readonly book: CatalogBook;
+  readonly user: UserSummary;
+};
+
+function BookActionBar({ book, user }: BookActionBarProps) {
+  const queryClient = useQueryClient();
+  const [format, setFormat] = useState<EbookFormat>(user.preferredFormat);
+  const [feedback, setFeedback] = useState<{ kind: 'ok' | 'err'; text: string } | null>(null);
+
+  const invalidate = () => {
+    void queryClient.invalidateQueries({ queryKey: ['catalog', 'book', book.ref] });
+    void queryClient.invalidateQueries({ queryKey: ['requests'] });
+    void queryClient.invalidateQueries({ queryKey: ['system', 'status'] });
+  };
+
+  const requestMutation = useMutation({
+    mutationFn: () => createBookRequest({ bookRef: book.ref, preferredFormat: format }),
+    onSuccess: (res) => {
+      if (!res.ok) {
+        setFeedback({ kind: 'err', text: res.error.message });
+        return;
+      }
+      setFeedback({
+        kind: 'ok',
+        text: `Request created (${res.data.request.status}).`,
+      });
+      invalidate();
+    },
+  });
+
+  const approveMutation = useMutation({
+    mutationFn: (id: string) => approveBookRequest(id),
+    onSuccess: (res) => {
+      if (!res.ok) {
+        setFeedback({ kind: 'err', text: res.error.message });
+        return;
+      }
+      setFeedback({ kind: 'ok', text: `Request approved (${res.data.request.status}).` });
+      invalidate();
+    },
+  });
+
+  const declineMutation = useMutation({
+    mutationFn: (id: string) => declineBookRequest(id),
+    onSuccess: (res) => {
+      if (!res.ok) {
+        setFeedback({ kind: 'err', text: res.error.message });
+        return;
+      }
+      setFeedback({ kind: 'ok', text: 'Request declined.' });
+      invalidate();
+    },
+  });
+
+  const status = book.status;
+  const reqId = status?.requestId ?? null;
+  const busy = requestMutation.isPending || approveMutation.isPending || declineMutation.isPending;
+  const canRequestAgain =
+    !status ||
+    status.state === 'Declined' ||
+    status.state === 'NotFound' ||
+    status.state === 'Failed';
+
+  return (
+    <div className="stack">
+      {feedback && (
+        <div className={feedback.kind === 'ok' ? 'alert-ok' : 'alert-error'} role="status">
+          {feedback.text}
+        </div>
+      )}
+
+      {status && (status.state === 'Searching' || status.state === 'Downloading') && (
+        <div className="progress-wrap">
+          <div className="progress-track">
+            <div
+              className="progress-fill"
+              style={{ width: `${Math.min(100, Math.max(6, Math.round(status.progress)))}%` }}
+            />
+          </div>
+          <span className="muted small">
+            {status.state} · {Math.round(status.progress)}%
+          </span>
+        </div>
+      )}
+
+      <div className="row-actions">
+        {status?.state === 'Available' && (
+          <>
+            {status.readLink && (
+              <a
+                href={status.readLink}
+                target="_blank"
+                rel="noreferrer"
+                className="btn btn-primary"
+              >
+                Read in {status.libraryProvider ?? 'Library'}
+              </a>
+            )}
+            {status.canDownload && reqId && (
+              <a
+                href={`/api/requests/${encodeURIComponent(reqId)}/download`}
+                className="btn btn-ghost"
+              >
+                Download eBook
+              </a>
+            )}
+          </>
+        )}
+
+        {status?.state === 'Pending' && (
+          <>
+            <span className="badge">Pending approval</span>
+            {user.manageRequests && reqId && (
+              <>
+                <button
+                  type="button"
+                  className="btn btn-primary"
+                  disabled={busy}
+                  onClick={() => approveMutation.mutate(reqId)}
+                >
+                  Approve
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-ghost"
+                  disabled={busy}
+                  onClick={() => declineMutation.mutate(reqId)}
+                >
+                  Decline
+                </button>
+              </>
+            )}
+          </>
+        )}
+
+        {canRequestAgain && user.canRequest && (
+          <>
+            <select
+              aria-label="Preferred eBook format"
+              className="format-select"
+              value={format}
+              onChange={(e) => setFormat(parseFormat(e.target.value))}
+            >
+              {EBOOK_FORMATS.map((fmt) => (
+                <option key={fmt} value={fmt}>
+                  {fmt}
+                </option>
+              ))}
+            </select>
+            <button
+              type="button"
+              className="btn btn-primary"
+              disabled={busy}
+              onClick={() => requestMutation.mutate()}
+            >
+              {status ? 'Request Again' : 'Request eBook'}
+            </button>
+          </>
+        )}
+
+        {book.sourceUrl && (
+          <a href={book.sourceUrl} target="_blank" rel="noreferrer" className="btn btn-ghost">
+            View on {book.provider}
+          </a>
+        )}
+      </div>
+    </div>
+  );
+}
 
 type BookDetailPageProps = {
   readonly bookRef: string;
+  readonly user: UserSummary;
 };
 
-export function BookDetailPage({ bookRef }: BookDetailPageProps) {
+export function BookDetailPage({ bookRef, user }: BookDetailPageProps) {
   const detailQuery = useQuery({
     queryKey: ['catalog', 'book', bookRef],
     queryFn: ({ signal }) => fetchBookDetail(bookRef, signal),
-    staleTime: 5 * 60_000,
+    staleTime: 30_000,
+    refetchInterval: (query) => {
+      const data = query.state.data;
+      if (data?.ok) {
+        const state = data.data.book.status?.state;
+        if (state === 'Searching' || state === 'Downloading') {
+          return 5_000;
+        }
+      }
+      return false;
+    },
   });
 
   if (detailQuery.isPending) {
@@ -80,16 +282,7 @@ export function BookDetailPage({ bookRef }: BookDetailPageProps) {
               {book.rating ? <span>★ {book.rating.toFixed(1)}</span> : null}
             </div>
 
-            <div className="row-actions">
-              <button type="button" className="btn btn-primary" disabled>
-                Request eBook (Milestone 3)
-              </button>
-              {book.sourceUrl && (
-                <a href={book.sourceUrl} target="_blank" rel="noreferrer" className="btn btn-ghost">
-                  View on {book.provider}
-                </a>
-              )}
-            </div>
+            <BookActionBar book={book} user={user} />
           </div>
         </div>
       </section>

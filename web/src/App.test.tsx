@@ -176,5 +176,6 @@ describe('App', () => {
     expect(await screen.findByRole('heading', { name: 'The Way of Kings' })).toBeInTheDocument();
     expect(screen.getByText('9780765326355')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'The Stormlight Archive' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Request eBook' })).toBeEnabled();
   });
 });

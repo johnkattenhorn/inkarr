@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { fetchSystemStatus, logoutSession } from './api/client.ts';
+import { fetchSystemStatus, logoutSession, type UserSummary } from './api/client.ts';
 import { BookDetailPage } from './pages/BookDetailPage.tsx';
 import { DiscoverPage } from './pages/DiscoverPage.tsx';
 import { InvitePage } from './pages/InvitePage.tsx';
 import { ListPage } from './pages/ListPage.tsx';
 import { LoginPage } from './pages/LoginPage.tsx';
+import { RequestsPage } from './pages/RequestsPage.tsx';
 import { SearchPage } from './pages/SearchPage.tsx';
 import { SettingsPage } from './pages/SettingsPage.tsx';
 import { SetupPage } from './pages/SetupPage.tsx';
@@ -15,13 +16,13 @@ function readRoute(): string {
   return window.location.hash.replace(/^#/, '') || '/';
 }
 
-function renderAuthenticatedView(route: string, isAdmin: boolean) {
+function renderAuthenticatedView(route: string, user: UserSummary) {
   const [pathPart = '/', queryPart = ''] = route.split('?');
   const params = new URLSearchParams(queryPart);
 
   const bookMatch = /^\/book\/(.+)$/.exec(pathPart);
   if (bookMatch?.[1]) {
-    return <BookDetailPage bookRef={decodeURIComponent(bookMatch[1])} />;
+    return <BookDetailPage bookRef={decodeURIComponent(bookMatch[1])} user={user} />;
   }
   if (pathPart === '/search') {
     return <SearchPage query={params.get('q') ?? ''} genre={params.get('genre') ?? ''} />;
@@ -29,10 +30,13 @@ function renderAuthenticatedView(route: string, isAdmin: boolean) {
   if (pathPart === '/list') {
     return <ListPage kind={params.get('kind') ?? 'popular'} name={params.get('name') ?? ''} />;
   }
-  if (pathPart.startsWith('/users') && isAdmin) {
+  if (pathPart.startsWith('/requests')) {
+    return <RequestsPage user={user} />;
+  }
+  if (pathPart.startsWith('/users') && user.isAdmin) {
     return <UsersPage />;
   }
-  if (pathPart.startsWith('/settings') && isAdmin) {
+  if (pathPart.startsWith('/settings') && user.isAdmin) {
     return <SettingsPage />;
   }
   return <DiscoverPage />;
@@ -110,13 +114,15 @@ export function App() {
   }
 
   const user = status.user;
-  const activeNav = route.startsWith('/users')
-    ? 'users'
-    : route.startsWith('/settings')
-      ? 'settings'
-      : route.startsWith('/search')
-        ? 'search'
-        : 'discover';
+  const activeNav = route.startsWith('/requests')
+    ? 'requests'
+    : route.startsWith('/users')
+      ? 'users'
+      : route.startsWith('/settings')
+        ? 'settings'
+        : route.startsWith('/search')
+          ? 'search'
+          : 'discover';
 
   return (
     <div className="shell">
@@ -131,6 +137,12 @@ export function App() {
           </a>
           <a href="#/search" className={activeNav === 'search' ? 'nav-item active' : 'nav-item'}>
             Search
+          </a>
+          <a
+            href="#/requests"
+            className={activeNav === 'requests' ? 'nav-item active' : 'nav-item'}
+          >
+            Requests {status.requestCount > 0 ? `(${String(status.requestCount)})` : ''}
           </a>
           {user.isAdmin && (
             <>
@@ -174,7 +186,7 @@ export function App() {
             onChange={(e) => setSearchInput(e.target.value)}
           />
         </form>
-        {renderAuthenticatedView(route, user.isAdmin)}
+        {renderAuthenticatedView(route, user)}
       </main>
     </div>
   );

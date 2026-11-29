@@ -174,6 +174,92 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/requests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lists book requests (all for managers, own requests for members). */
+        get: operations["ListBookRequests"];
+        put?: never;
+        /** Creates a new eBook request (auto-dispatches when auto-approved). */
+        post: operations["CreateBookRequest"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/requests/{id}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Approves or retries a book request and dispatches it. */
+        post: operations["ApproveBookRequest"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/requests/{id}/decline": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Declines a book request. */
+        post: operations["DeclineBookRequest"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/requests/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Deletes a pending own request or any request as a manager. */
+        delete: operations["DeleteBookRequest"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/requests/{id}/download": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Downloads the imported eBook file for an available request. */
+        get: operations["DownloadRequestBook"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/users": {
         parameters: {
             query?: never;
@@ -348,10 +434,83 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/settings/chaptarr": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Returns Chaptarr eBook backend settings with API key masked. */
+        get: operations["GetChaptarrSettings"];
+        /** Updates Chaptarr eBook backend settings. */
+        put: operations["UpdateChaptarrSettings"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/settings/chaptarr/test": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Tests Chaptarr connectivity and returns eBook root folders and profiles. */
+        post: operations["TestChaptarrConnection"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/settings/library": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Returns eBook library adapter settings (BookLore, Audiobookshelf, LocalFolder). */
+        get: operations["GetLibrarySettings"];
+        /** Updates eBook library adapter settings. */
+        put: operations["UpdateLibrarySettings"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/settings/library/test": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Tests connectivity to the selected eBook library provider. */
+        post: operations["TestLibraryConnection"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        ApproveBookRequestResponse: {
+            request: components["schemas"]["RequestDto"];
+        };
         AuthEndpointsAuthUserResponse: {
             user: components["schemas"]["UserSummary"];
         };
@@ -369,6 +528,9 @@ export interface components {
             requestId: null | components["schemas"]["RequestId"];
             /** Format: double */
             progress: number;
+            readLink: null | string;
+            canDownload: boolean;
+            libraryProvider: null | string;
         };
         CatalogBookDto: {
             ref: components["schemas"]["BookRef"];
@@ -396,6 +558,28 @@ export interface components {
             provider: string;
             status: null | components["schemas"]["BookStatusBadge"];
         };
+        ChaptarrOptionItem: {
+            /** Format: int32 */
+            id: number;
+            name: string;
+        };
+        ChaptarrRootFolder: {
+            path: string;
+            name: string;
+            /** Format: int32 */
+            qualityProfileId: null | number;
+            /** Format: int32 */
+            metadataProfileId: null | number;
+        };
+        ChaptarrTestResult: {
+            version: string;
+            rootFolders: components["schemas"]["ChaptarrRootFolder"][];
+            qualityProfiles: components["schemas"]["ChaptarrOptionItem"][];
+            metadataProfiles: components["schemas"]["ChaptarrOptionItem"][];
+        };
+        CreateBookRequestResponse: {
+            request: components["schemas"]["RequestDto"];
+        };
         CreateInviteResponse: {
             id: components["schemas"]["InviteId"];
             token: string;
@@ -404,6 +588,12 @@ export interface components {
             expiresAt: string;
             /** Format: int32 */
             maxUses: null | number;
+        };
+        DeclineBookRequestResponse: {
+            request: components["schemas"]["RequestDto"];
+        };
+        DeleteBookRequestResponse: {
+            deleted: boolean;
         };
         DeleteUserResponse: {
             deleted: boolean;
@@ -422,6 +612,18 @@ export interface components {
             /** Format: int32 */
             rowItems: number;
         };
+        GetChaptarrSettingsResponse: {
+            enabled: boolean;
+            serverAddress: string;
+            hasApiKey: boolean;
+            rootFolderPath: string;
+            /** Format: int32 */
+            qualityProfileId: null | number;
+            /** Format: int32 */
+            metadataProfileId: null | number;
+            pathFrom: string;
+            pathTo: string;
+        };
         GetDiscoverRowsDiscoverRowDto: {
             id: string;
             title: string;
@@ -439,6 +641,14 @@ export interface components {
             label: string;
             /** Format: date-time */
             expiresAt: null | string;
+        };
+        GetLibrarySettingsResponse: {
+            provider: string;
+            serverAddress: string;
+            publicAddress: string;
+            hasApiKey: boolean;
+            libraryId: string;
+            libraryDirectory: string;
         };
         GetOidcSettingsResponse: {
             enabled: boolean;
@@ -477,6 +687,15 @@ export interface components {
         };
         /** Format: uuid */
         InviteId: string;
+        LibraryTestResult: {
+            provider: string;
+            summary: string;
+            /** Format: int32 */
+            itemCount: number;
+        };
+        ListBookRequestsResponse: {
+            requests: components["schemas"]["RequestDto"][];
+        };
         ListBooksByResponse: {
             kind: string;
             name: string;
@@ -512,6 +731,34 @@ export interface components {
         LogoutSessionResponse: {
             signedOut: boolean;
         };
+        RequestDto: {
+            id: components["schemas"]["RequestId"];
+            bookRef: components["schemas"]["BookRef"];
+            title: string;
+            primaryAuthor: string;
+            isbn13: null | string;
+            coverImage: null | string;
+            preferredFormat: components["schemas"]["EbookFormat"];
+            status: string;
+            /** Format: double */
+            progress: number;
+            eta: null | string;
+            isStalled: boolean;
+            messageCode: null | string;
+            acquisitionClient: null | string;
+            libraryLink: null | string;
+            canDownload: boolean;
+            requestedByUsername: string;
+            decidedByUsername: null | string;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: string;
+        };
+        RequestEndpointsCreateRequestBody: {
+            bookRef: string;
+            preferredFormat?: components["schemas"]["EbookFormat"];
+        };
         /** Format: uuid */
         RequestId: null | string;
         RevokeInviteResponse: {
@@ -525,11 +772,28 @@ export interface components {
             email: null | string;
             password: string;
         };
+        TestChaptarrConnectionRequest: {
+            serverAddress: string;
+            apiKey: null | string;
+        };
+        TestChaptarrConnectionResponse: {
+            result: components["schemas"]["ChaptarrTestResult"];
+        };
         TestHardcoverConnectionRequest: {
             token: null | string;
         };
         TestHardcoverConnectionResponse: {
             username: string;
+        };
+        TestLibraryConnectionRequest: {
+            provider: string;
+            serverAddress: string;
+            publicAddress: string;
+            apiKey: null | string;
+            libraryId: string;
+        };
+        TestLibraryConnectionResponse: {
+            result: components["schemas"]["LibraryTestResult"];
         };
         TestOidcSettingsRequest: {
             issuer: string;
@@ -550,6 +814,33 @@ export interface components {
         };
         UpdateCatalogSettingsResponse: {
             settings: components["schemas"]["GetCatalogSettingsResponse"];
+        };
+        UpdateChaptarrSettingsRequest: {
+            enabled: boolean;
+            serverAddress: string;
+            apiKey: null | string;
+            clearApiKey: boolean;
+            rootFolderPath: string;
+            /** Format: int32 */
+            qualityProfileId: null | number;
+            /** Format: int32 */
+            metadataProfileId: null | number;
+            pathFrom: string;
+            pathTo: string;
+        };
+        UpdateChaptarrSettingsResponse: {
+            settings: components["schemas"]["GetChaptarrSettingsResponse"];
+        };
+        UpdateLibrarySettingsRequest: {
+            provider: string;
+            serverAddress: string;
+            publicAddress: string;
+            apiKey: null | string;
+            clearApiKey: boolean;
+            libraryId: string;
+        };
+        UpdateLibrarySettingsResponse: {
+            settings: components["schemas"]["GetLibrarySettingsResponse"];
         };
         UpdateOidcSettingsRequest: {
             enabled: boolean;
@@ -819,6 +1110,138 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["GetBookDetailResponse"];
                 };
+            };
+        };
+    };
+    ListBookRequests: {
+        parameters: {
+            query?: {
+                status?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ListBookRequestsResponse"];
+                };
+            };
+        };
+    };
+    CreateBookRequest: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RequestEndpointsCreateRequestBody"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CreateBookRequestResponse"];
+                };
+            };
+        };
+    };
+    ApproveBookRequest: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApproveBookRequestResponse"];
+                };
+            };
+        };
+    };
+    DeclineBookRequest: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeclineBookRequestResponse"];
+                };
+            };
+        };
+    };
+    DeleteBookRequest: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeleteBookRequestResponse"];
+                };
+            };
+        };
+    };
+    DownloadRequestBook: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
@@ -1136,6 +1559,142 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TestHardcoverConnectionResponse"];
+                };
+            };
+        };
+    };
+    GetChaptarrSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GetChaptarrSettingsResponse"];
+                };
+            };
+        };
+    };
+    UpdateChaptarrSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateChaptarrSettingsRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UpdateChaptarrSettingsResponse"];
+                };
+            };
+        };
+    };
+    TestChaptarrConnection: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TestChaptarrConnectionRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TestChaptarrConnectionResponse"];
+                };
+            };
+        };
+    };
+    GetLibrarySettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GetLibrarySettingsResponse"];
+                };
+            };
+        };
+    };
+    UpdateLibrarySettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateLibrarySettingsRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UpdateLibrarySettingsResponse"];
+                };
+            };
+        };
+    };
+    TestLibraryConnection: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TestLibraryConnectionRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TestLibraryConnectionResponse"];
                 };
             };
         };

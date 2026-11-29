@@ -12,6 +12,8 @@ public sealed class InkarrDbContext(DbContextOptions<InkarrDbContext> options) :
     public DbSet<InviteLink> Invites => Set<InviteLink>();
     public DbSet<OidcSettings> OidcSettings => Set<OidcSettings>();
     public DbSet<CatalogSettings> CatalogSettings => Set<CatalogSettings>();
+    public DbSet<ChaptarrSettings> ChaptarrSettings => Set<ChaptarrSettings>();
+    public DbSet<LibrarySettings> LibrarySettings => Set<LibrarySettings>();
     public DbSet<BookRequest> Requests => Set<BookRequest>();
 
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)

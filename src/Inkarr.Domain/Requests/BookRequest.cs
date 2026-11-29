@@ -15,6 +15,8 @@ public sealed class BookRequest
         BookRef bookRef,
         string title,
         string primaryAuthor,
+        string? isbn13,
+        string? coverImage,
         EbookFormat preferredFormat,
         UserId requestedBy,
         RequestStatus status,
@@ -24,6 +26,8 @@ public sealed class BookRequest
         BookRef = bookRef;
         Title = title;
         PrimaryAuthor = primaryAuthor;
+        Isbn13 = isbn13;
+        CoverImage = coverImage;
         PreferredFormat = preferredFormat;
         RequestedBy = requestedBy;
         Status = status;
@@ -35,12 +39,22 @@ public sealed class BookRequest
     public BookRef BookRef { get; private set; }
     public string Title { get; private set; } = string.Empty;
     public string PrimaryAuthor { get; private set; } = string.Empty;
+    public string? Isbn13 { get; private set; }
+    public string? CoverImage { get; private set; }
     public EbookFormat PreferredFormat { get; private set; }
     public RequestStatus Status { get; private set; }
     public UserId RequestedBy { get; private set; }
     public UserId? DecidedBy { get; private set; }
+    public string? AcquisitionClient { get; private set; }
+    public string? AcquisitionRef { get; private set; }
     public double Progress { get; private set; }
+    public string? Eta { get; private set; }
+    public bool IsStalled { get; private set; }
     public string? MessageCode { get; private set; }
+    public string? LibraryItemId { get; private set; }
+    public string? LibraryLink { get; private set; }
+    public string? ImportedFilePath { get; private set; }
+    public DateTimeOffset? LastProgressAt { get; private set; }
     public DateTimeOffset CreatedAt { get; private set; }
     public DateTimeOffset UpdatedAt { get; private set; }
 
@@ -51,7 +65,9 @@ public sealed class BookRequest
         EbookFormat preferredFormat,
         UserId requestedBy,
         bool autoApprove,
-        DateTimeOffset now)
+        DateTimeOffset now,
+        string? isbn13 = null,
+        string? coverImage = null)
     {
         var cleanTitle = title.Trim();
         var cleanAuthor = primaryAuthor.Trim();
@@ -66,6 +82,8 @@ public sealed class BookRequest
             bookRef,
             cleanTitle,
             cleanAuthor,
+            string.IsNullOrWhiteSpace(isbn13) ? null : isbn13.Trim(),
+            string.IsNullOrWhiteSpace(coverImage) ? null : coverImage.Trim(),
             preferredFormat,
             requestedBy,
             status,
@@ -79,9 +97,30 @@ public sealed class BookRequest
         return request;
     }
 
+    public ErrorOr<Success> Reopen(UserId requestedBy, EbookFormat preferredFormat, bool autoApprove, DateTimeOffset now)
+    {
+        if (Status is not (RequestStatus.Declined or RequestStatus.NotFound or RequestStatus.Failed))
+        {
+            return Error.Conflict("request.already_requested", "This book already has an active request.");
+        }
+
+        RequestedBy = requestedBy;
+        PreferredFormat = preferredFormat;
+        Status = autoApprove ? RequestStatus.Searching : RequestStatus.Pending;
+        DecidedBy = autoApprove ? requestedBy : null;
+        AcquisitionClient = null;
+        AcquisitionRef = null;
+        Progress = 0;
+        Eta = null;
+        IsStalled = false;
+        MessageCode = null;
+        UpdatedAt = now;
+        return Result.Success;
+    }
+
     public ErrorOr<Success> Approve(UserId managerId, DateTimeOffset now)
     {
-        if (Status is RequestStatus.Downloading or RequestStatus.Processing or RequestStatus.Available)
+        if (Status is RequestStatus.Downloading or RequestStatus.Processing or RequestStatus.Available && !IsStalled)
         {
             return Error.Conflict("request.already_active", "Request is already downloading or available.");
         }
@@ -89,6 +128,7 @@ public sealed class BookRequest
         Status = RequestStatus.Searching;
         DecidedBy = managerId;
         MessageCode = null;
+        IsStalled = false;
         UpdatedAt = now;
         return Result.Success;
     }
@@ -104,5 +144,65 @@ public sealed class BookRequest
         DecidedBy = managerId;
         UpdatedAt = now;
         return Result.Success;
+    }
+
+    public void MarkHandedToClient(string client, string acquisitionRef, DateTimeOffset now, string? messageCode = null)
+    {
+        Status = RequestStatus.Downloading;
+        AcquisitionClient = client;
+        AcquisitionRef = acquisitionRef;
+        Progress = 0;
+        Eta = null;
+        IsStalled = false;
+        MessageCode = messageCode;
+        LastProgressAt = now;
+        UpdatedAt = now;
+    }
+
+    public void UpdateDownloadProgress(double progress, string? eta, string? messageCode, bool stalled, DateTimeOffset now)
+    {
+        if (progress > Progress)
+        {
+            LastProgressAt = now;
+        }
+
+        Progress = Math.Clamp(progress, 0, 100);
+        Eta = eta;
+        MessageCode = messageCode;
+        IsStalled = stalled;
+        UpdatedAt = now;
+    }
+
+    public void MarkNotFound(string messageCode, DateTimeOffset now)
+    {
+        Status = RequestStatus.NotFound;
+        Progress = 0;
+        Eta = null;
+        IsStalled = false;
+        MessageCode = messageCode;
+        UpdatedAt = now;
+    }
+
+    public void MarkFailed(string messageCode, DateTimeOffset now)
+    {
+        Status = RequestStatus.Failed;
+        Progress = 0;
+        Eta = null;
+        IsStalled = false;
+        MessageCode = messageCode;
+        UpdatedAt = now;
+    }
+
+    public void MarkAvailable(string? libraryItemId, string? libraryLink, string? importedFilePath, DateTimeOffset now)
+    {
+        Status = RequestStatus.Available;
+        Progress = 100;
+        Eta = null;
+        IsStalled = false;
+        MessageCode = null;
+        LibraryItemId = libraryItemId;
+        LibraryLink = libraryLink;
+        ImportedFilePath = importedFilePath;
+        UpdatedAt = now;
     }
 }
