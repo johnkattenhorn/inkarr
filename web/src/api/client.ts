@@ -8,6 +8,9 @@ export type InviteRow = components['schemas']['ListInvitesInviteRow'];
 export type CreatedInvite = components['schemas']['CreateInviteResponse'];
 export type InviteInfo = components['schemas']['GetInviteInfoResponse'];
 export type OidcSettings = components['schemas']['GetOidcSettingsResponse'];
+export type CatalogSettings = components['schemas']['GetCatalogSettingsResponse'];
+export type CatalogBook = components['schemas']['CatalogBookDto'];
+export type DiscoverRow = components['schemas']['GetDiscoverRowsDiscoverRowDto'];
 export type UserRole = components['schemas']['UserRole'];
 
 export type ApiError = {
@@ -130,3 +133,40 @@ export const updateOidcSettings = (body: components['schemas']['UpdateOidcSettin
 
 export const testOidcSettings = (issuer: string) =>
   unwrap(() => apiClient.POST('/api/settings/oidc/test', { body: { issuer } }));
+
+export const fetchCatalogSettings = (signal?: AbortSignal) =>
+  unwrap(() => apiClient.GET('/api/settings/catalog', { signal }));
+
+export const updateCatalogSettings = (
+  body: components['schemas']['UpdateCatalogSettingsRequest'],
+) => unwrap(() => apiClient.PUT('/api/settings/catalog', { body }));
+
+export const testHardcoverConnection = (token: string | null) =>
+  unwrap(() => apiClient.POST('/api/settings/catalog/hardcover/test', { body: { token } }));
+
+export const fetchDiscoverRows = (signal?: AbortSignal) =>
+  unwrap(() => apiClient.GET('/api/catalog/discover', { signal }));
+
+export const searchBooks = (q: string, genre: string | null, signal?: AbortSignal) =>
+  unwrap(() =>
+    apiClient.GET('/api/catalog/search', {
+      params: { query: { q: q || undefined, genre: genre || undefined, limit: 36 } },
+      signal,
+    }),
+  );
+
+export const fetchBookList = (kind: string, name: string, signal?: AbortSignal) =>
+  unwrap(() =>
+    apiClient.GET('/api/catalog/list', {
+      params: { query: { kind, name: name || undefined, limit: 40 } },
+      signal,
+    }),
+  );
+
+export const fetchBookDetail = (bookRef: string, signal?: AbortSignal) =>
+  unwrap(() =>
+    apiClient.GET('/api/catalog/books/{bookRef}', {
+      params: { path: { bookRef } },
+      signal,
+    }),
+  );

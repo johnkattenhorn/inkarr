@@ -6,6 +6,7 @@ import {
   updateOidcSettings,
   type OidcSettings,
 } from '../api/client.ts';
+import { CatalogSettingsPanel } from './CatalogSettingsPanel.tsx';
 
 type OidcFormProps = {
   readonly initial: OidcSettings;
@@ -170,22 +171,25 @@ export function SettingsPage() {
   });
 
   return (
-    <section className="card stack">
-      <div>
-        <h2>Single Sign-On (OIDC)</h2>
-        <p className="muted">
-          Connect Authentik, Authelia, Pocket ID, or Keycloak. Matched users must already have an
-          Inkarr account.
-        </p>
-      </div>
+    <div className="stack-lg">
+      <CatalogSettingsPanel />
+      <section className="card stack">
+        <div>
+          <h2>Single Sign-On (OIDC)</h2>
+          <p className="muted">
+            Connect Authentik, Authelia, Pocket ID, or Keycloak. Matched users must already have an
+            Inkarr account.
+          </p>
+        </div>
 
-      {oidcQuery.isPending ? (
-        <p className="muted">Loading settings…</p>
-      ) : oidcQuery.data?.ok ? (
-        <OidcForm initial={oidcQuery.data.data} />
-      ) : (
-        <div className="alert-error">Failed to load OIDC settings.</div>
-      )}
-    </section>
+        {oidcQuery.isPending ? (
+          <p className="muted">Loading settings…</p>
+        ) : oidcQuery.data?.ok ? (
+          <OidcForm initial={oidcQuery.data.data} />
+        ) : (
+          <div className="alert-error">Failed to load OIDC settings.</div>
+        )}
+      </section>
+    </div>
   );
 }

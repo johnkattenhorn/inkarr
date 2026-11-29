@@ -106,6 +106,74 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/catalog/discover": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Returns Popular, New Releases, and configured Genre rows. */
+        get: operations["GetDiscoverRows"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/catalog/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Searches eBooks across Hardcover, Open Library, and Google Books. */
+        get: operations["SearchBooks"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/catalog/list": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lists books by popular, new, genre, author, or series. */
+        get: operations["ListBooksBy"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/catalog/books/{bookRef}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Returns full details for a single catalog book. */
+        get: operations["GetBookDetail"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/users": {
         parameters: {
             query?: never;
@@ -245,6 +313,41 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/settings/catalog": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Returns catalog provider and Discover settings with secrets masked. */
+        get: operations["GetCatalogSettings"];
+        /** Updates Hardcover/Google Books credentials and Discover preferences. */
+        put: operations["UpdateCatalogSettings"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/settings/catalog/hardcover/test": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Verifies a Hardcover API token against the live GraphQL endpoint. */
+        post: operations["TestHardcoverConnection"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -255,6 +358,43 @@ export interface components {
         AuthEndpointsLoginBody: {
             username: string;
             password: string;
+        };
+        BookRef: string;
+        BookSeriesEntry: {
+            title: string;
+            sequence: null | string;
+        };
+        BookStatusBadge: {
+            state: string;
+            requestId: null | components["schemas"]["RequestId"];
+            /** Format: double */
+            progress: number;
+        };
+        CatalogBookDto: {
+            ref: components["schemas"]["BookRef"];
+            title: string;
+            subtitle: null | string;
+            authors: string[];
+            series: components["schemas"]["BookSeriesEntry"][];
+            isbn13: null | string;
+            isbn10: null | string;
+            /** Format: int32 */
+            pages: null | number;
+            releaseDate: null | string;
+            language: null | string;
+            publisher: null | string;
+            description: null | string;
+            genres: string[];
+            /** Format: uri */
+            coverUrl: null | string;
+            /** Format: uri */
+            coverSmallUrl: null | string;
+            /** Format: double */
+            rating: null | number;
+            /** Format: uri */
+            sourceUrl: null | string;
+            provider: string;
+            status: null | components["schemas"]["BookStatusBadge"];
         };
         CreateInviteResponse: {
             id: components["schemas"]["InviteId"];
@@ -270,6 +410,30 @@ export interface components {
         };
         /** @enum {unknown} */
         EbookFormat: "Any" | "Epub" | "Kepub" | "Azw3" | "Mobi" | "Pdf";
+        GetBookDetailResponse: {
+            book: components["schemas"]["CatalogBookDto"];
+        };
+        GetCatalogSettingsResponse: {
+            hasHardcoverToken: boolean;
+            hasGoogleBooksApiKey: boolean;
+            contentLanguage: string;
+            discoverGenres: string[];
+            hiddenGenres: string[];
+            /** Format: int32 */
+            rowItems: number;
+        };
+        GetDiscoverRowsDiscoverRowDto: {
+            id: string;
+            title: string;
+            kind: string;
+            queryName: null | string;
+            items: components["schemas"]["CatalogBookDto"][];
+            error: null | string;
+        };
+        GetDiscoverRowsResponse: {
+            primaryProvider: string;
+            rows: components["schemas"]["GetDiscoverRowsDiscoverRowDto"][];
+        };
         GetInviteInfoResponse: {
             valid: boolean;
             label: string;
@@ -313,6 +477,11 @@ export interface components {
         };
         /** Format: uuid */
         InviteId: string;
+        ListBooksByResponse: {
+            kind: string;
+            name: string;
+            items: components["schemas"]["CatalogBookDto"][];
+        };
         ListInvitesInviteRow: {
             id: components["schemas"]["InviteId"];
             label: string;
@@ -343,19 +512,44 @@ export interface components {
         LogoutSessionResponse: {
             signedOut: boolean;
         };
+        /** Format: uuid */
+        RequestId: null | string;
         RevokeInviteResponse: {
             revoked: boolean;
+        };
+        SearchBooksResponse: {
+            items: components["schemas"]["CatalogBookDto"][];
         };
         SetupOwnerRequest: {
             username: string;
             email: null | string;
             password: string;
         };
+        TestHardcoverConnectionRequest: {
+            token: null | string;
+        };
+        TestHardcoverConnectionResponse: {
+            username: string;
+        };
         TestOidcSettingsRequest: {
             issuer: string;
         };
         TestOidcSettingsResponse: {
             discoveredIssuer: string;
+        };
+        UpdateCatalogSettingsRequest: {
+            hardcoverToken: null | string;
+            clearHardcoverToken: boolean;
+            googleBooksApiKey: null | string;
+            clearGoogleBooksApiKey: boolean;
+            contentLanguage: string;
+            discoverGenres: string[];
+            hiddenGenres: string[];
+            /** Format: int32 */
+            rowItems: number;
+        };
+        UpdateCatalogSettingsResponse: {
+            settings: components["schemas"]["GetCatalogSettingsResponse"];
         };
         UpdateOidcSettingsRequest: {
             enabled: boolean;
@@ -535,6 +729,96 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    GetDiscoverRows: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GetDiscoverRowsResponse"];
+                };
+            };
+        };
+    };
+    SearchBooks: {
+        parameters: {
+            query?: {
+                q?: string;
+                genre?: string;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SearchBooksResponse"];
+                };
+            };
+        };
+    };
+    ListBooksBy: {
+        parameters: {
+            query: {
+                kind: string;
+                name?: string;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ListBooksByResponse"];
+                };
+            };
+        };
+    };
+    GetBookDetail: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                bookRef: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GetBookDetailResponse"];
+                };
             };
         };
     };
@@ -784,6 +1068,74 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TestOidcSettingsResponse"];
+                };
+            };
+        };
+    };
+    GetCatalogSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GetCatalogSettingsResponse"];
+                };
+            };
+        };
+    };
+    UpdateCatalogSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateCatalogSettingsRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UpdateCatalogSettingsResponse"];
+                };
+            };
+        };
+    };
+    TestHardcoverConnection: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TestHardcoverConnectionRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TestHardcoverConnectionResponse"];
                 };
             };
         };

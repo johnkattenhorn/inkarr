@@ -91,6 +91,7 @@ app.UseMiddleware<SessionAuthMiddleware>();
 app.MapHealthEndpoints();
 app.MapSystemEndpoints();
 app.MapAuthEndpoints();
+app.MapCatalogEndpoints();
 app.MapUserEndpoints();
 app.MapInviteEndpoints();
 app.MapSettingsEndpoints();

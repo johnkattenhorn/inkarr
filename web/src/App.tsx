@@ -1,8 +1,12 @@
 import { useEffect, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { fetchSystemStatus, logoutSession } from './api/client.ts';
+import { BookDetailPage } from './pages/BookDetailPage.tsx';
+import { DiscoverPage } from './pages/DiscoverPage.tsx';
 import { InvitePage } from './pages/InvitePage.tsx';
+import { ListPage } from './pages/ListPage.tsx';
 import { LoginPage } from './pages/LoginPage.tsx';
+import { SearchPage } from './pages/SearchPage.tsx';
 import { SettingsPage } from './pages/SettingsPage.tsx';
 import { SetupPage } from './pages/SetupPage.tsx';
 import { UsersPage } from './pages/UsersPage.tsx';
@@ -11,9 +15,33 @@ function readRoute(): string {
   return window.location.hash.replace(/^#/, '') || '/';
 }
 
+function renderAuthenticatedView(route: string, isAdmin: boolean) {
+  const [pathPart = '/', queryPart = ''] = route.split('?');
+  const params = new URLSearchParams(queryPart);
+
+  const bookMatch = /^\/book\/(.+)$/.exec(pathPart);
+  if (bookMatch?.[1]) {
+    return <BookDetailPage bookRef={decodeURIComponent(bookMatch[1])} />;
+  }
+  if (pathPart === '/search') {
+    return <SearchPage query={params.get('q') ?? ''} genre={params.get('genre') ?? ''} />;
+  }
+  if (pathPart === '/list') {
+    return <ListPage kind={params.get('kind') ?? 'popular'} name={params.get('name') ?? ''} />;
+  }
+  if (pathPart.startsWith('/users') && isAdmin) {
+    return <UsersPage />;
+  }
+  if (pathPart.startsWith('/settings') && isAdmin) {
+    return <SettingsPage />;
+  }
+  return <DiscoverPage />;
+}
+
 export function App() {
   const queryClient = useQueryClient();
   const [route, setRoute] = useState(readRoute);
+  const [searchInput, setSearchInput] = useState('');
 
   useEffect(() => {
     const onHash = () => setRoute(readRoute());
@@ -38,6 +66,14 @@ export function App() {
     }
     window.location.hash = '#/';
     refreshStatus();
+  }
+
+  function handleSearchSubmit(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const trimmed = searchInput.trim();
+    if (trimmed) {
+      window.location.hash = `#/search?q=${encodeURIComponent(trimmed)}`;
+    }
   }
 
   if (statusQuery.isPending) {
@@ -78,7 +114,9 @@ export function App() {
     ? 'users'
     : route.startsWith('/settings')
       ? 'settings'
-      : 'discover';
+      : route.startsWith('/search')
+        ? 'search'
+        : 'discover';
 
   return (
     <div className="shell">
@@ -90,6 +128,9 @@ export function App() {
         <nav className="nav" aria-label="Main">
           <a href="#/" className={activeNav === 'discover' ? 'nav-item active' : 'nav-item'}>
             Discover
+          </a>
+          <a href="#/search" className={activeNav === 'search' ? 'nav-item active' : 'nav-item'}>
+            Search
           </a>
           {user.isAdmin && (
             <>
@@ -123,24 +164,17 @@ export function App() {
       </aside>
 
       <main className="main">
-        {activeNav === 'users' && user.isAdmin ? (
-          <UsersPage />
-        ) : activeNav === 'settings' && user.isAdmin ? (
-          <SettingsPage />
-        ) : (
-          <section className="hero-card">
-            <div className="pill">Signed in as {user.username}</div>
-            <h1>Discover &amp; request eBooks</h1>
-            <p>
-              Auth, sessions, invite links, RBAC, and OIDC SSO are live. Next up in Milestone 2:
-              Hardcover + Open Library / Google Books discovery and search.
-            </p>
-            <div className="status-panel" role="status">
-              Backend connected · <strong>v{status.version}</strong> · {status.requestCount}{' '}
-              requests
-            </div>
-          </section>
-        )}
+        <form className="topbar" onSubmit={handleSearchSubmit}>
+          <input
+            type="search"
+            className="search-input"
+            placeholder="Search eBooks, authors, ISBNs…"
+            aria-label="Search eBooks"
+            value={searchInput}
+            onChange={(e) => setSearchInput(e.target.value)}
+          />
+        </form>
+        {renderAuthenticatedView(route, user.isAdmin)}
       </main>
     </div>
   );

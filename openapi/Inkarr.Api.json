@@ -160,6 +160,149 @@
         }
       }
     },
+    "/api/catalog/discover": {
+      "get": {
+        "tags": [
+          "Catalog"
+        ],
+        "summary": "Returns Popular, New Releases, and configured Genre rows.",
+        "operationId": "GetDiscoverRows",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GetDiscoverRowsResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/catalog/search": {
+      "get": {
+        "tags": [
+          "Catalog"
+        ],
+        "summary": "Searches eBooks across Hardcover, Open Library, and Google Books.",
+        "operationId": "SearchBooks",
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "genre",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SearchBooksResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/catalog/list": {
+      "get": {
+        "tags": [
+          "Catalog"
+        ],
+        "summary": "Lists books by popular, new, genre, author, or series.",
+        "operationId": "ListBooksBy",
+        "parameters": [
+          {
+            "name": "kind",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "name",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ListBooksByResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/catalog/books/{bookRef}": {
+      "get": {
+        "tags": [
+          "Catalog"
+        ],
+        "summary": "Returns full details for a single catalog book.",
+        "operationId": "GetBookDetail",
+        "parameters": [
+          {
+            "name": "bookRef",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GetBookDetailResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/users": {
       "get": {
         "tags": [
@@ -487,6 +630,87 @@
           }
         }
       }
+    },
+    "/api/settings/catalog": {
+      "get": {
+        "tags": [
+          "Settings"
+        ],
+        "summary": "Returns catalog provider and Discover settings with secrets masked.",
+        "operationId": "GetCatalogSettings",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GetCatalogSettingsResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Settings"
+        ],
+        "summary": "Updates Hardcover/Google Books credentials and Discover preferences.",
+        "operationId": "UpdateCatalogSettings",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateCatalogSettingsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UpdateCatalogSettingsResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/settings/catalog/hardcover/test": {
+      "post": {
+        "tags": [
+          "Settings"
+        ],
+        "summary": "Verifies a Hardcover API token against the live GraphQL endpoint.",
+        "operationId": "TestHardcoverConnection",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TestHardcoverConnectionRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TestHardcoverConnectionResponse"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -514,6 +738,194 @@
           },
           "password": {
             "type": "string"
+          }
+        }
+      },
+      "BookRef": {
+        "type": "string"
+      },
+      "BookSeriesEntry": {
+        "required": [
+          "title",
+          "sequence"
+        ],
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string"
+          },
+          "sequence": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "BookStatusBadge": {
+        "required": [
+          "state",
+          "requestId",
+          "progress"
+        ],
+        "type": "object",
+        "properties": {
+          "state": {
+            "type": "string"
+          },
+          "requestId": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/RequestId"
+              }
+            ]
+          },
+          "progress": {
+            "type": "number",
+            "format": "double"
+          }
+        }
+      },
+      "CatalogBookDto": {
+        "required": [
+          "ref",
+          "title",
+          "subtitle",
+          "authors",
+          "series",
+          "isbn13",
+          "isbn10",
+          "pages",
+          "releaseDate",
+          "language",
+          "publisher",
+          "description",
+          "genres",
+          "coverUrl",
+          "coverSmallUrl",
+          "rating",
+          "sourceUrl",
+          "provider",
+          "status"
+        ],
+        "type": "object",
+        "properties": {
+          "ref": {
+            "$ref": "#/components/schemas/BookRef"
+          },
+          "title": {
+            "type": "string"
+          },
+          "subtitle": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "authors": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "series": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BookSeriesEntry"
+            }
+          },
+          "isbn13": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "isbn10": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "pages": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "releaseDate": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "language": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "publisher": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "description": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "genres": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "coverUrl": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uri"
+          },
+          "coverSmallUrl": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uri"
+          },
+          "rating": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "sourceUrl": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uri"
+          },
+          "provider": {
+            "type": "string"
+          },
+          "status": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/BookStatusBadge"
+              }
+            ]
           }
         }
       },
@@ -569,6 +981,113 @@
           "Mobi",
           "Pdf"
         ]
+      },
+      "GetBookDetailResponse": {
+        "required": [
+          "book"
+        ],
+        "type": "object",
+        "properties": {
+          "book": {
+            "$ref": "#/components/schemas/CatalogBookDto"
+          }
+        }
+      },
+      "GetCatalogSettingsResponse": {
+        "required": [
+          "hasHardcoverToken",
+          "hasGoogleBooksApiKey",
+          "contentLanguage",
+          "discoverGenres",
+          "hiddenGenres",
+          "rowItems"
+        ],
+        "type": "object",
+        "properties": {
+          "hasHardcoverToken": {
+            "type": "boolean"
+          },
+          "hasGoogleBooksApiKey": {
+            "type": "boolean"
+          },
+          "contentLanguage": {
+            "type": "string"
+          },
+          "discoverGenres": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "hiddenGenres": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "rowItems": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "GetDiscoverRowsDiscoverRowDto": {
+        "required": [
+          "id",
+          "title",
+          "kind",
+          "queryName",
+          "items",
+          "error"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "queryName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CatalogBookDto"
+            }
+          },
+          "error": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "GetDiscoverRowsResponse": {
+        "required": [
+          "primaryProvider",
+          "rows"
+        ],
+        "type": "object",
+        "properties": {
+          "primaryProvider": {
+            "type": "string"
+          },
+          "rows": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GetDiscoverRowsDiscoverRowDto"
+            }
+          }
+        }
       },
       "GetInviteInfoResponse": {
         "required": [
@@ -746,6 +1265,28 @@
         "type": "string",
         "format": "uuid"
       },
+      "ListBooksByResponse": {
+        "required": [
+          "kind",
+          "name",
+          "items"
+        ],
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CatalogBookDto"
+            }
+          }
+        }
+      },
       "ListInvitesInviteRow": {
         "required": [
           "id",
@@ -852,6 +1393,17 @@
           }
         }
       },
+      "RequestId": {
+        "type": [
+          "null",
+          "string"
+        ],
+        "items": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "format": "uuid"
+      },
       "RevokeInviteResponse": {
         "required": [
           "revoked"
@@ -860,6 +1412,20 @@
         "properties": {
           "revoked": {
             "type": "boolean"
+          }
+        }
+      },
+      "SearchBooksResponse": {
+        "required": [
+          "items"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CatalogBookDto"
+            }
           }
         }
       },
@@ -885,6 +1451,31 @@
           }
         }
       },
+      "TestHardcoverConnectionRequest": {
+        "required": [
+          "token"
+        ],
+        "type": "object",
+        "properties": {
+          "token": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "TestHardcoverConnectionResponse": {
+        "required": [
+          "username"
+        ],
+        "type": "object",
+        "properties": {
+          "username": {
+            "type": "string"
+          }
+        }
+      },
       "TestOidcSettingsRequest": {
         "required": [
           "issuer"
@@ -904,6 +1495,69 @@
         "properties": {
           "discoveredIssuer": {
             "type": "string"
+          }
+        }
+      },
+      "UpdateCatalogSettingsRequest": {
+        "required": [
+          "hardcoverToken",
+          "clearHardcoverToken",
+          "googleBooksApiKey",
+          "clearGoogleBooksApiKey",
+          "contentLanguage",
+          "discoverGenres",
+          "hiddenGenres",
+          "rowItems"
+        ],
+        "type": "object",
+        "properties": {
+          "hardcoverToken": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "clearHardcoverToken": {
+            "type": "boolean"
+          },
+          "googleBooksApiKey": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "clearGoogleBooksApiKey": {
+            "type": "boolean"
+          },
+          "contentLanguage": {
+            "type": "string"
+          },
+          "discoverGenres": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "hiddenGenres": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "rowItems": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "UpdateCatalogSettingsResponse": {
+        "required": [
+          "settings"
+        ],
+        "type": "object",
+        "properties": {
+          "settings": {
+            "$ref": "#/components/schemas/GetCatalogSettingsResponse"
           }
         }
       },
@@ -1084,6 +1738,9 @@
     },
     {
       "name": "Auth"
+    },
+    {
+      "name": "Catalog"
     },
     {
       "name": "Users"
