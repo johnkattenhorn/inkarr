@@ -173,6 +173,7 @@ public sealed partial class CalibreWebLibraryClient(IHttpClientFactory httpClien
 
         if (!string.IsNullOrEmpty(nextHref)
             && Uri.TryCreate(baseUri, nextHref, out var nextUri)
+            && string.Equals(nextUri.Scheme, baseUri.Scheme, StringComparison.OrdinalIgnoreCase)
             && string.Equals(nextUri.Host, baseUri.Host, StringComparison.OrdinalIgnoreCase)
             && nextUri.Port == baseUri.Port)
         {

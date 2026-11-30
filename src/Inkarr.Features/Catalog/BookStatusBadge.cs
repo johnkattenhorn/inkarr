@@ -8,4 +8,5 @@ public sealed record BookStatusBadge(
     double Progress,
     string? ReadLink,
     bool CanDownload,
-    string? LibraryProvider);
+    string? LibraryProvider,
+    string? DownloadFormat = null);

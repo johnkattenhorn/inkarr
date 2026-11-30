@@ -60,4 +60,28 @@ internal sealed class SafeFilePathTests
 
         await Assert.That(result.IsError).IsTrue();
     }
+
+    [Test]
+    [Arguments("Dune.epub", "application/epub+zip", "EPUB")]
+    [Arguments("Dune.kepub", "application/epub+zip", "KEPUB")]
+    [Arguments("Guide.pdf", "application/pdf", "PDF")]
+    [Arguments("Book.azw3", "application/vnd.amazon.ebook", "AZW3")]
+    [Arguments("Book.mobi", "application/x-mobipocket-ebook", "MOBI")]
+    public async Task Resolves_expected_content_type_and_format_label(
+        string fileName,
+        string expectedMime,
+        string expectedFormat)
+    {
+        await Assert.That(SafeFilePath.GetContentType(fileName)).IsEqualTo(expectedMime);
+        await Assert.That(SafeFilePath.GetFormatLabel(fileName)).IsEqualTo(expectedFormat);
+    }
+
+    [Test]
+    public async Task BuildDownloadFileName_formats_and_sanitizes_title_and_author()
+    {
+        var clean = SafeFilePath.BuildDownloadFileName("Dune: Messiah", "Frank/Herbert", "/ebooks/Dune.EPUB");
+        await Assert.That(clean).IsEqualTo("Dune  Messiah - Frank Herbert.epub");
+        await Assert.That(clean).DoesNotContain("/");
+        await Assert.That(clean).DoesNotContain("..");
+    }
 }

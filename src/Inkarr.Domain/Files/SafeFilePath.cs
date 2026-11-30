@@ -108,4 +108,50 @@ public static class SafeFilePath
 
     public static bool IsEbookExtension(string filePath) =>
         AllowedEbookExtensions.Contains(Path.GetExtension(filePath));
+
+    public static string GetContentType(string filePath) =>
+        Path.GetExtension(filePath).ToUpperInvariant() switch
+        {
+            ".EPUB" or ".KEPUB" => "application/epub+zip",
+            ".PDF" => "application/pdf",
+            ".MOBI" => "application/x-mobipocket-ebook",
+            ".AZW3" => "application/vnd.amazon.ebook",
+            ".CBZ" => "application/vnd.comicbook+zip",
+            ".CBR" => "application/vnd.comicbook-rar",
+            _ => "application/octet-stream",
+        };
+
+    public static string GetFormatLabel(string filePath) =>
+        Path.GetExtension(filePath).ToUpperInvariant() switch
+        {
+            ".EPUB" => "EPUB",
+            ".KEPUB" => "KEPUB",
+            ".PDF" => "PDF",
+            ".AZW3" => "AZW3",
+            ".MOBI" => "MOBI",
+            ".CBZ" => "CBZ",
+            ".CBR" => "CBR",
+            _ => "eBook",
+        };
+
+    public static string BuildDownloadFileName(string title, string? primaryAuthor, string filePath)
+    {
+        var ext = Path.GetExtension(filePath);
+        if (string.IsNullOrEmpty(ext))
+        {
+            return Path.GetFileName(filePath);
+        }
+
+        var safeTitle = SanitizeSegment(title, string.Empty);
+        if (string.IsNullOrEmpty(safeTitle))
+        {
+            return Path.GetFileName(filePath);
+        }
+
+        var safeAuthor = SanitizeSegment(primaryAuthor ?? string.Empty, string.Empty);
+        var normalizedExt = NormalizeEbookExtension(ext) ?? ext;
+        return string.IsNullOrEmpty(safeAuthor)
+            ? $"{safeTitle}{normalizedExt}"
+            : $"{safeTitle} - {safeAuthor}{normalizedExt}";
+    }
 }

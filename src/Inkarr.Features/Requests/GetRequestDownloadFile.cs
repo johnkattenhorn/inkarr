@@ -41,12 +41,7 @@ public static class GetRequestDownloadFile
             }
 
             var fileName = Path.GetFileName(safe.Value);
-            var contentType = Path.GetExtension(safe.Value).ToUpperInvariant() switch
-            {
-                ".EPUB" or ".KEPUB" => "application/epub+zip",
-                ".PDF" => "application/pdf",
-                _ => "application/octet-stream",
-            };
+            var contentType = SafeFilePath.GetContentType(safe.Value);
 
             return new Response(safe.Value, fileName, contentType);
         }
