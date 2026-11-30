@@ -1,3 +1,4 @@
+using System.Security.Cryptography;
 using ErrorOr;
 using Inkarr.Domain.Settings;
 using Inkarr.Features.Abstractions;
@@ -31,18 +32,6 @@ public static class TestSmtpSettings
     {
         public async Task<ErrorOr<Response>> HandleAsync(Request request, CancellationToken cancellationToken)
         {
-            var password = request.Password ?? string.Empty;
-            if (string.IsNullOrEmpty(password))
-            {
-                var stored = await db.SmtpSettings
-                    .AsNoTracking()
-                    .FirstOrDefaultAsync(static s => s.Id == SmtpSettings.SingletonId, cancellationToken);
-                if (stored is not null && !string.IsNullOrEmpty(stored.PasswordProtected))
-                {
-                    password = secrets.Unprotect(stored.PasswordProtected);
-                }
-            }
-
             var temp = SmtpSettings.CreateDefault(clock.GetUtcNow());
             var updated = temp.Update(
                 enabled: true,
@@ -53,15 +42,21 @@ public static class TestSmtpSettings
                 protectedPassword: null,
                 request.FromAddress,
                 request.FromName,
-                request.MaxAttachmentMb <= 0 ? 45 : request.MaxAttachmentMb,
+                request.MaxAttachmentMb,
                 clock.GetUtcNow());
             if (updated.IsError)
             {
                 return updated.Errors;
             }
 
+            var passwordRes = await ResolvePasswordAsync(request, cancellationToken);
+            if (passwordRes.IsError)
+            {
+                return passwordRes.Errors;
+            }
+
             var sent = await emailSender.TestConnectionAsync(
-                new SmtpRuntimeConfig(password, temp),
+                new SmtpRuntimeConfig(passwordRes.Value, temp),
                 request.RecipientAddress,
                 cancellationToken);
             if (sent.IsError)
@@ -70,6 +65,50 @@ public static class TestSmtpSettings
             }
 
             return new Response(true, $"Test email sent to {request.RecipientAddress.Trim()}.");
+        }
+
+        private async Task<ErrorOr<string>> ResolvePasswordAsync(Request request, CancellationToken cancellationToken)
+        {
+            if (!string.IsNullOrEmpty(request.Password))
+            {
+                return request.Password;
+            }
+
+            var stored = await db.SmtpSettings
+                .AsNoTracking()
+                .FirstOrDefaultAsync(static s => s.Id == SmtpSettings.SingletonId, cancellationToken);
+            if (stored is null || string.IsNullOrEmpty(stored.PasswordProtected))
+            {
+                return string.Empty;
+            }
+
+            if (UpdateSmtpSettings.Handler.EndpointOrSecurityChanged(
+                    stored,
+                    request.Host,
+                    request.Port,
+                    request.Username,
+                    request.SecurityMode))
+            {
+                if (!string.IsNullOrWhiteSpace(request.Username))
+                {
+                    return Error.Validation(
+                        "smtp.password_required",
+                        "Re-enter the SMTP password when testing a different host, port, username, or security mode.");
+                }
+
+                return string.Empty;
+            }
+
+            try
+            {
+                return secrets.Unprotect(stored.PasswordProtected);
+            }
+            catch (CryptographicException)
+            {
+                return Error.Validation(
+                    "smtp.password_corrupted",
+                    "Stored SMTP password could not be decrypted. Re-enter and save your password.");
+            }
         }
     }
 }

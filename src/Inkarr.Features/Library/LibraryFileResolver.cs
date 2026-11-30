@@ -48,8 +48,8 @@ internal static class LibraryFileResolver
             return null;
         }
 
-        var safe = SafeFilePath.ResolveWithinRoot(libraryDirectory, candidatePath);
-        if (safe.IsError || !File.Exists(safe.Value))
+        var safe = SafeLocalFile.ResolveExistingWithinRoot(libraryDirectory, candidatePath);
+        if (safe.IsError)
         {
             return null;
         }

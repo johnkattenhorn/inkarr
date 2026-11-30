@@ -1,3 +1,5 @@
+using System.Buffers;
+using System.Net.Mail;
 using ErrorOr;
 
 namespace Inkarr.Domain.Settings;
@@ -6,6 +8,7 @@ public sealed class SmtpSettings
 {
     public const int SingletonId = 1;
     private static readonly string[] AllowedSecurityModes = ["StartTls", "SslOnConnect", "None"];
+    private static readonly SearchValues<char> DisallowedEmailChars = SearchValues.Create("<>,;\"'():\\");
 
     private SmtpSettings()
     {
@@ -35,22 +38,36 @@ public sealed class SmtpSettings
 
     public static bool IsValidEmailAddress(string? value)
     {
-        if (string.IsNullOrWhiteSpace(value))
+        if (string.IsNullOrWhiteSpace(value) || value.Any(static ch => char.IsControl(ch)))
         {
             return false;
         }
 
         var trimmed = value.Trim();
-        if (trimmed.Length > 254 || ContainsHeaderBreakOrWhitespace(trimmed))
+        if (trimmed.Length > 254
+            || ContainsHeaderBreakOrWhitespace(trimmed)
+            || trimmed.AsSpan().ContainsAny(DisallowedEmailChars))
         {
             return false;
         }
 
         var at = trimmed.IndexOf('@', StringComparison.Ordinal);
-        return at > 0
-            && at == trimmed.LastIndexOf('@')
-            && at < trimmed.Length - 2
-            && trimmed[(at + 1)..].Contains('.', StringComparison.Ordinal);
+        if (at <= 0 || at != trimmed.LastIndexOf('@') || at >= trimmed.Length - 2)
+        {
+            return false;
+        }
+
+        var local = trimmed[..at];
+        var domain = trimmed[(at + 1)..];
+        if (local.StartsWith('.') || local.EndsWith('.') || local.Contains("..", StringComparison.Ordinal)
+            || domain.StartsWith('.') || domain.EndsWith('.') || domain.Contains("..", StringComparison.Ordinal)
+            || !domain.Contains('.', StringComparison.Ordinal))
+        {
+            return false;
+        }
+
+        return MailAddress.TryCreate(trimmed, out var parsed)
+            && string.Equals(parsed.Address, trimmed, StringComparison.Ordinal);
     }
 
     public ErrorOr<Success> Update(
@@ -91,21 +108,10 @@ public sealed class SmtpSettings
             return Error.Validation("smtp.invalid_host", "SMTP host cannot contain whitespace or control characters.");
         }
 
-        if (enabled)
+        var enabledCheck = ValidateEnabledFields(enabled, cleanHost, fromAddress);
+        if (enabledCheck.IsError)
         {
-            if (string.IsNullOrEmpty(cleanHost))
-            {
-                return Error.Validation("smtp.host_required", "SMTP host is required when email delivery is enabled.");
-            }
-
-            if (!IsValidEmailAddress(cleanFrom))
-            {
-                return Error.Validation("smtp.invalid_from", "A valid From email address is required when SMTP is enabled.");
-            }
-        }
-        else if (!string.IsNullOrEmpty(cleanFrom) && !IsValidEmailAddress(cleanFrom))
-        {
-            return Error.Validation("smtp.invalid_from", "From email address is invalid.");
+            return enabledCheck.Errors;
         }
 
         Enabled = enabled;
@@ -125,10 +131,33 @@ public sealed class SmtpSettings
         return Result.Success;
     }
 
+    private static ErrorOr<Success> ValidateEnabledFields(bool enabled, string cleanHost, string fromAddress)
+    {
+        if (enabled)
+        {
+            if (string.IsNullOrEmpty(cleanHost))
+            {
+                return Error.Validation("smtp.host_required", "SMTP host is required when email delivery is enabled.");
+            }
+
+            if (!IsValidEmailAddress(fromAddress))
+            {
+                return Error.Validation("smtp.invalid_from", "A valid From email address is required when SMTP is enabled.");
+            }
+        }
+        else if (fromAddress.Any(static ch => char.IsControl(ch))
+            || (!string.IsNullOrWhiteSpace(fromAddress) && !IsValidEmailAddress(fromAddress)))
+        {
+            return Error.Validation("smtp.invalid_from", "From email address is invalid.");
+        }
+
+        return Result.Success;
+    }
+
     private static bool ContainsHeaderBreakOrWhitespace(string value) =>
         value.Any(static ch => char.IsWhiteSpace(ch) || char.IsControl(ch));
 
-    private static string SanitizeSingleLine(string value, string fallback)
+    public static string SanitizeSingleLine(string value, string fallback)
     {
         var cleaned = new string([.. value.Trim().Where(static ch => !char.IsControl(ch))]).Trim();
         return cleaned.Length == 0 ? fallback : cleaned;

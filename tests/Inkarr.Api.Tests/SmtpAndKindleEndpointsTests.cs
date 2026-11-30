@@ -45,7 +45,7 @@ internal sealed class SmtpAndKindleEndpointsTests : IAsyncDisposable
     {
         var epubDir = Path.Combine(_libraryDir, "Frank Herbert", "Dune");
         Directory.CreateDirectory(epubDir);
-        await File.WriteAllBytesAsync(Path.Combine(epubDir, "Dune.epub"), "PK\x03\x04kindle-epub"u8.ToArray());
+        await File.WriteAllBytesAsync(Path.Combine(epubDir, "Dune.epub"), "PK\u0003\u0004kindle-epub"u8.ToArray());
 
         using var owner = await SetupOwnerAsync();
         using var member = await InviteMemberAsync(owner);
@@ -124,7 +124,7 @@ internal sealed class SmtpAndKindleEndpointsTests : IAsyncDisposable
         await Assert.That(await tooBig.Content.ReadAsStringAsync()).Contains("kindle.file_too_large");
 
         // Shrink file under cap and verify rate limit triggers 429 on 11th send.
-        await File.WriteAllBytesAsync(epubPath, "small-epub"u8.ToArray());
+        await File.WriteAllBytesAsync(epubPath, "PK\u0003\u0004small-epub"u8.ToArray());
         var lastStatus = HttpStatusCode.OK;
         for (var i = 0; i < 11; i++)
         {
@@ -141,7 +141,7 @@ internal sealed class SmtpAndKindleEndpointsTests : IAsyncDisposable
         var epubDir = Path.Combine(_libraryDir, "Frank Herbert", "Dune");
         Directory.CreateDirectory(epubDir);
         var epubPath = Path.Combine(epubDir, "Dune.epub");
-        await File.WriteAllBytesAsync(epubPath, "PK\x03\x04auto-send-epub"u8.ToArray());
+        await File.WriteAllBytesAsync(epubPath, "PK\u0003\u0004auto-send-epub"u8.ToArray());
 
         using var owner = await SetupOwnerAsync();
         await SaveSmtpAsync(owner, maxAttachmentMb: 45);
@@ -169,6 +169,127 @@ internal sealed class SmtpAndKindleEndpointsTests : IAsyncDisposable
             await Assert.That(updated.Status).IsEqualTo(RequestStatus.Available);
             await Assert.That(_emailSender.AttemptedSends).IsEqualTo(1);
         }
+    }
+
+    [Test]
+    public async Task Stored_smtp_password_is_not_reused_when_host_or_security_changes()
+    {
+        using var owner = await SetupOwnerAsync();
+        await SaveSmtpAsync(owner, maxAttachmentMb: 45);
+
+        using var hostChangeTest = await owner.PostAsJsonAsync(
+            "/api/settings/smtp/test",
+            BuildSmtpTestPayload(host: "attacker.example.com"));
+        await Assert.That(hostChangeTest.StatusCode).IsEqualTo(HttpStatusCode.BadRequest);
+        await Assert.That(await hostChangeTest.Content.ReadAsStringAsync()).Contains("smtp.password_required");
+
+        using var tlsDowngradeTest = await owner.PostAsJsonAsync(
+            "/api/settings/smtp/test",
+            BuildSmtpTestPayload(securityMode: "None"));
+        await Assert.That(tlsDowngradeTest.StatusCode).IsEqualTo(HttpStatusCode.BadRequest);
+        await Assert.That(_emailSender.TestRecipients.Count).IsEqualTo(0);
+
+        using var zeroSizeTest = await owner.PostAsJsonAsync(
+            "/api/settings/smtp/test",
+            BuildSmtpTestPayload(maxAttachmentMb: 0));
+        await Assert.That(zeroSizeTest.StatusCode).IsEqualTo(HttpStatusCode.BadRequest);
+
+        using var hostChangeSave = await owner.PutAsJsonAsync(
+            "/api/settings/smtp",
+            new
+            {
+                enabled = true,
+                host = "attacker.example.com",
+                port = 587,
+                securityMode = "StartTls",
+                username = "mailer",
+                password = (string?)null,
+                clearPassword = false,
+                fromAddress = "inkarr@example.com",
+                fromName = "Inkarr",
+                maxAttachmentMb = 45,
+            });
+        await Assert.That(hostChangeSave.StatusCode).IsEqualTo(HttpStatusCode.BadRequest);
+        await Assert.That(await hostChangeSave.Content.ReadAsStringAsync()).Contains("smtp.password_required");
+    }
+
+    private static object BuildSmtpTestPayload(
+        string host = "smtp.example.com",
+        string securityMode = "StartTls",
+        int maxAttachmentMb = 45) => new
+        {
+            host,
+            port = 587,
+            securityMode,
+            username = "mailer",
+            password = (string?)null,
+            fromAddress = "inkarr@example.com",
+            fromName = "Inkarr",
+            maxAttachmentMb,
+            recipientAddress = "test@example.com",
+        };
+
+    [Test]
+    public async Task MailKit_sender_blocks_imds_link_local_and_cleartext_auth_to_non_loopback()
+    {
+        var sender = new MailKitEbookEmailSender();
+        var now = DateTimeOffset.UtcNow;
+
+        var imds = Inkarr.Domain.Settings.SmtpSettings.CreateDefault(now);
+        imds.Update(true, "169.254.169.254", 25, "None", string.Empty, null, "inkarr@example.com", "Inkarr", 45, now);
+        var imdsRes = await sender.TestConnectionAsync(new SmtpRuntimeConfig(string.Empty, imds), "reader@kindle.com", CancellationToken.None);
+        await Assert.That(imdsRes.IsError).IsTrue();
+        await Assert.That(imdsRes.FirstError.Code).IsEqualTo("smtp.forbidden_host");
+
+        var cleartext = Inkarr.Domain.Settings.SmtpSettings.CreateDefault(now);
+        cleartext.Update(true, "192.0.2.10", 587, "None", "mailer", null, "inkarr@example.com", "Inkarr", 45, now);
+        var clearRes = await sender.TestConnectionAsync(new SmtpRuntimeConfig("secret", cleartext), "reader@kindle.com", CancellationToken.None);
+        await Assert.That(clearRes.IsError).IsTrue();
+        await Assert.That(clearRes.FirstError.Code).IsEqualTo("smtp.cleartext_auth_forbidden");
+    }
+
+    [Test]
+    public async Task Blocks_invalid_magic_bytes_symlinks_and_users_without_request_permission()
+    {
+        var epubDir = Path.Combine(_libraryDir, "Frank Herbert", "Dune");
+        Directory.CreateDirectory(epubDir);
+        var epubPath = Path.Combine(epubDir, "Dune.epub");
+        await File.WriteAllBytesAsync(epubPath, "not-a-zip-file"u8.ToArray());
+
+        using var owner = await SetupOwnerAsync();
+        await SaveSmtpAsync(owner, maxAttachmentMb: 45);
+        using var saveOwnerProfile = await owner.PutAsJsonAsync(
+            "/api/profile",
+            new { preferredFormat = EbookFormat.Epub, kindleEmail = "owner@kindle.com", autoSendToKindle = false, updateKindleSettings = true });
+        await Assert.That(saveOwnerProfile.StatusCode).IsEqualTo(HttpStatusCode.OK);
+
+        using var badMagic = await owner.PostAsync(new Uri("/api/catalog/books/ol%3AOL2W/send-to-kindle", UriKind.Relative), content: null);
+        await Assert.That(badMagic.StatusCode).IsEqualTo(HttpStatusCode.BadRequest);
+        await Assert.That(await badMagic.Content.ReadAsStringAsync()).Contains("kindle.invalid_file_content");
+
+        // Replace with a symlink pointing outside LibraryDir; resolver must reject it.
+        var outsideFile = Path.Combine(_tempDir, "secret.epub");
+        await File.WriteAllBytesAsync(outsideFile, "PK\u0003\u0004outside-secret"u8.ToArray());
+        File.Delete(epubPath);
+        File.CreateSymbolicLink(epubPath, outsideFile);
+
+        using var symlinkSend = await owner.PostAsync(new Uri("/api/catalog/books/ol%3AOL2W/send-to-kindle", UriKind.Relative), content: null);
+        await Assert.That(symlinkSend.StatusCode).IsEqualTo(HttpStatusCode.NotFound);
+
+        // Read-only user (CanRequest = false) is forbidden from relaying Kindle mail.
+        using var member = await InviteMemberAsync(owner);
+        await RevokeMemberCanRequestAsync();
+        using var roSend = await member.PostAsync(new Uri("/api/catalog/books/ol%3AOL2W/send-to-kindle", UriKind.Relative), content: null);
+        await Assert.That(roSend.StatusCode).IsEqualTo(HttpStatusCode.Forbidden);
+    }
+
+    private async Task RevokeMemberCanRequestAsync()
+    {
+        await using var scope = _factory.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<InkarrDbContext>();
+        var user = await db.Users.AsTracking().FirstAsync(u => u.Username == "reader");
+        user.UpdateAccess(UserRole.User, canRequest: false, autoApprove: false, manageRequests: false, isDisabled: false);
+        await db.SaveChangesAsync();
     }
 
     private async Task SaveChaptarrAsync(HttpClient owner)

@@ -54,7 +54,7 @@ public static class PollActiveRequests
             var chaptarrCfg = await RequestConfigLoader.LoadChaptarrAsync(db, secrets, clock, cancellationToken);
             var clients = await RequestConfigLoader.LoadDownloadClientsAsync(db, secrets, clock, cancellationToken);
             var libCfg = await RequestConfigLoader.LoadLibraryAsync(db, secrets, libraryPath, clock, cancellationToken);
-            var completed = 0;
+            List<BookRequest> completedItems = [];
 
             foreach (var item in active)
             {
@@ -63,12 +63,28 @@ public static class PollActiveRequests
                     : await PollDirectClientItemAsync(item, clients, libCfg, now, cancellationToken);
                 if (didComplete)
                 {
-                    completed++;
+                    completedItems.Add(item);
                 }
             }
 
             await db.SaveChangesAsync(cancellationToken);
-            return new Response(active.Count, completed);
+
+            if (emailSender is not null)
+            {
+                foreach (var item in completedItems)
+                {
+                    await AutoSendToKindleHelper.TryAutoSendAsync(
+                        db,
+                        secrets,
+                        emailSender,
+                        libraryPath.LibraryDirectory,
+                        item,
+                        logger,
+                        cancellationToken);
+                }
+            }
+
+            return new Response(active.Count, completedItems.Count);
         }
 
         private async Task ProcessAutomaticRetriesAsync(DateTimeOffset now, CancellationToken cancellationToken)
@@ -188,17 +204,6 @@ public static class PollActiveRequests
             var libItems = await library.GetItemsAsync(libCfg, cancellationToken);
             var match = library.FindMatch(libItems, item.Title, [item.PrimaryAuthor], item.Isbn13);
             item.MarkAvailable(match?.Id, match?.ReadLink, importedPath ?? match?.FilePath, now);
-            if (emailSender is not null)
-            {
-                await AutoSendToKindleHelper.TryAutoSendAsync(
-                    db,
-                    secrets,
-                    emailSender,
-                    libraryPath.LibraryDirectory,
-                    item,
-                    logger,
-                    cancellationToken);
-            }
         }
     }
 }

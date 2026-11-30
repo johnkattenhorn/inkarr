@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Security.Cryptography;
 using ErrorOr;
 using Inkarr.Domain.Books;
 using Inkarr.Domain.Settings;
@@ -6,6 +7,7 @@ using Inkarr.Features.Abstractions;
 using Inkarr.Features.Auth;
 using Inkarr.Features.Catalog;
 using Inkarr.Infrastructure.Email;
+using Inkarr.Infrastructure.Library;
 using Inkarr.Infrastructure.Persistence;
 using Inkarr.Infrastructure.Security;
 using Microsoft.EntityFrameworkCore;
@@ -30,8 +32,13 @@ public static class SendBookToKindle
     {
         public async Task<ErrorOr<Response>> HandleAsync(Request request, CancellationToken cancellationToken)
         {
+            if (!request.Actor.CanRequest)
+            {
+                return Error.Forbidden("kindle.forbidden", "Your account does not have permission to send books.");
+            }
+
             var userKey = request.Actor.Id.Value.ToString("N");
-            if (rateLimiter.IsBlocked("kindle-send", userKey, MaxSendsPerWindow, RateWindow))
+            if (!rateLimiter.TryConsume("kindle-send", userKey, MaxSendsPerWindow, RateWindow))
             {
                 return Error.Custom(429, "kindle.rate_limited", "Too many Send to Kindle deliveries in a short period. Try again later.");
             }
@@ -65,18 +72,37 @@ public static class SendBookToKindle
                 return validation.Errors;
             }
 
-            var password = string.IsNullOrEmpty(smtp.PasswordProtected)
-                ? string.Empty
-                : secrets.Unprotect(smtp.PasswordProtected);
+            var passwordRes = TryUnprotectPassword(secrets, smtp.PasswordProtected);
+            if (passwordRes.IsError)
+            {
+                return passwordRes.Errors;
+            }
 
-            var title = Path.GetFileNameWithoutExtension(file.FileName);
-            rateLimiter.RecordAttempt("kindle-send", userKey, RateWindow);
-
+            var title = SmtpSettings.SanitizeSingleLine(Path.GetFileNameWithoutExtension(file.FileName), "eBook");
             var sent = await emailSender.SendEbookAsync(
-                new SmtpRuntimeConfig(password, smtp),
+                new SmtpRuntimeConfig(passwordRes.Value, smtp),
                 new EbookEmailRequest(profile.KindleEmail, title, string.Empty, file.FullPath, file.FileName, file.ContentType),
                 cancellationToken);
             return sent.IsError ? sent.Errors : new Response(true, profile.KindleEmail, file.FileName);
+        }
+
+        private static ErrorOr<string> TryUnprotectPassword(ISecretProtector secrets, string protectedPassword)
+        {
+            if (string.IsNullOrEmpty(protectedPassword))
+            {
+                return string.Empty;
+            }
+
+            try
+            {
+                return secrets.Unprotect(protectedPassword);
+            }
+            catch (CryptographicException)
+            {
+                return Error.Validation(
+                    "smtp.password_corrupted",
+                    "Stored SMTP password could not be decrypted. Ask an administrator to save it again.");
+            }
         }
 
         private static ErrorOr<Success> ValidateFileForKindle(string fullPath, int maxAttachmentMb)
@@ -97,7 +123,7 @@ public static class SendBookToKindle
                         $"This eBook is too large to email ({fileLength / (1024d * 1024d):0.1} MB; limit is {maxAttachmentMb} MB)."));
             }
 
-            return Result.Success;
+            return SafeLocalFile.VerifyKindleContent(fullPath);
         }
     }
 }
