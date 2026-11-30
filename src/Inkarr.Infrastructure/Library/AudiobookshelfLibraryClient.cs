@@ -5,9 +5,12 @@ using Inkarr.Infrastructure.Catalog;
 
 namespace Inkarr.Infrastructure.Library;
 
-public sealed class AudiobookshelfLibraryClient(IHttpClientFactory httpClientFactory)
+public sealed class AudiobookshelfLibraryClient(IHttpClientFactory httpClientFactory) : ILibraryAdapter
 {
     public const string HttpClientName = "audiobookshelf";
+
+    public string ProviderName => "Audiobookshelf";
+    public string SuccessSummary => "Connected to Audiobookshelf.";
 
     public async Task<ErrorOr<IReadOnlyList<LibraryItem>>> FetchItemsAsync(
         LibraryRuntimeConfig config,

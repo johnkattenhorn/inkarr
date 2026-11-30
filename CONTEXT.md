@@ -8,6 +8,6 @@ Use these exact terms in code, APIs, UI copy, and documentation:
 - **BookRequest**: A user's request for a Book, moving through `Pending` → `Searching` → `Downloading` → `Processing` → `Available` (or terminal/retryable `Declined`, `NotFound`, `Failed`).
 - **Acquisition Backend**: The system that fetches an approved request — either **Chaptarr** (delegated `*arr` backend) or **Direct** (Prowlarr/Newznab release search + scoring + download client).
 - **Release**: A single candidate NZB or torrent returned by an indexer, scored by `ReleaseScorer` against the requested Book and Format.
-- **Library Adapter**: A pluggable reader/library integration (**BookLore**, **Audiobookshelf**, or **Local Folder**) used to check whether a Book is already available, trigger scans/ingests, and deep-link to reading.
+- **Library Adapter**: A pluggable reader/library integration (**BookLore**, **Audiobookshelf**, **Kavita**, **Komga**, **Calibre-Web / CWA**, or **Local Folder**) used to check whether a Book is already available, trigger scans/ingests, and deep-link to reading.
 - **Follow**: A per-user subscription to an Author or Series that surfaces new releases and optionally auto-requests them through the user's normal approval permissions.
 - **Reading List**: Books synced from a user's external Want-to-Read source (Hardcover API or Goodreads CSV export).

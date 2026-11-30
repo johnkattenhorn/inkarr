@@ -15,6 +15,7 @@ public static class GetLibrarySettings
         string Provider,
         string ServerAddress,
         string PublicAddress,
+        string Username,
         bool HasApiKey,
         string LibraryId,
         string LibraryDirectory);
@@ -35,6 +36,7 @@ public static class GetLibrarySettings
                 s.Provider,
                 s.ServerAddress,
                 s.PublicAddress,
+                s.Username,
                 HasApiKey: !string.IsNullOrEmpty(s.ApiKeyProtected),
                 s.LibraryId,
                 pathOptions.LibraryDirectory);

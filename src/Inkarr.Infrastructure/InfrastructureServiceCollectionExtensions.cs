@@ -67,9 +67,11 @@ public static class InfrastructureServiceCollectionExtensions
         services.AddSingleton<IDownloadClientAdapter, TransmissionDownloadClient>();
         services.AddSingleton<IDownloadClientAdapter, DelugeDownloadClient>();
         services.AddSingleton<IDownloadClientRouter, DownloadClientRouter>();
-        services.AddSingleton<BookLoreLibraryClient>();
-        services.AddSingleton<AudiobookshelfLibraryClient>();
-        services.AddSingleton<KavitaLibraryClient>();
+        services.AddSingleton<ILibraryAdapter, BookLoreLibraryClient>();
+        services.AddSingleton<ILibraryAdapter, AudiobookshelfLibraryClient>();
+        services.AddSingleton<ILibraryAdapter, KavitaLibraryClient>();
+        services.AddSingleton<ILibraryAdapter, KomgaLibraryClient>();
+        services.AddSingleton<ILibraryAdapter, CalibreWebLibraryClient>();
         services.AddSingleton<ILibraryService, CompositeLibraryService>();
         services.AddSingleton<INotificationService, NotificationService>();
         services.AddSingleton<InMemoryLogRingBuffer>();
@@ -105,6 +107,8 @@ public static class InfrastructureServiceCollectionExtensions
         services.AddHttpClient(BookLoreLibraryClient.HttpClientName, static c => c.Timeout = TimeSpan.FromSeconds(15));
         services.AddHttpClient(AudiobookshelfLibraryClient.HttpClientName, static c => c.Timeout = TimeSpan.FromSeconds(15));
         services.AddHttpClient(KavitaLibraryClient.HttpClientName, static c => c.Timeout = TimeSpan.FromSeconds(15));
+        services.AddHttpClient(KomgaLibraryClient.HttpClientName, static c => c.Timeout = TimeSpan.FromSeconds(15));
+        services.AddHttpClient(CalibreWebLibraryClient.HttpClientName, static c => c.Timeout = TimeSpan.FromSeconds(15));
         services.AddHttpClient(NotificationService.HttpClientName, static c => c.Timeout = TimeSpan.FromSeconds(15));
     }
 

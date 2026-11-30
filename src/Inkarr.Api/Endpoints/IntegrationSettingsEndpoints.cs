@@ -28,7 +28,7 @@ internal static class IntegrationSettingsEndpoints
 
         group.MapGet("/library", HandleGetLibraryAsync)
             .WithName("GetLibrarySettings")
-            .WithSummary("Returns eBook library adapter settings (BookLore, Audiobookshelf, LocalFolder).");
+            .WithSummary("Returns eBook library adapter settings (BookLore, Audiobookshelf, Kavita, Komga, CalibreWeb, LocalFolder).");
 
         group.MapPut("/library", HandleUpdateLibraryAsync)
             .WithName("UpdateLibrarySettings")

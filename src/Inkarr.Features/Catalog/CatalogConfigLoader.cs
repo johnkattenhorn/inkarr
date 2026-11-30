@@ -95,7 +95,15 @@ internal static class CatalogConfigLoader
                 : baseUrl;
         }
 
+        if (string.Equals(settings.Provider, "Komga", StringComparison.OrdinalIgnoreCase))
+        {
+            return !string.IsNullOrWhiteSpace(settings.LibraryId)
+                ? $"{baseUrl}/libraries/{Uri.EscapeDataString(settings.LibraryId)}"
+                : baseUrl;
+        }
+
         return string.Equals(settings.Provider, "BookLore", StringComparison.OrdinalIgnoreCase)
+            || string.Equals(settings.Provider, "CalibreWeb", StringComparison.OrdinalIgnoreCase)
             ? baseUrl
             : null;
     }

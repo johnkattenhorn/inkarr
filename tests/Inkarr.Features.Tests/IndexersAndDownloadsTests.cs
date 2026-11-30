@@ -169,9 +169,13 @@ internal sealed class IndexersAndDownloadsTests : IAsyncDisposable
             new CompositeIndexerService(new ProwlarrIndexerClient(factory), new NewznabIndexerClient(factory)),
             new DownloadClientRouter([new SabnzbdDownloadClient(factory), new QBittorrentDownloadClient(factory)]),
             new CompositeLibraryService(
-                new BookLoreLibraryClient(factory),
-                new AudiobookshelfLibraryClient(factory),
-                new KavitaLibraryClient(factory, _cache),
+                [
+                    new BookLoreLibraryClient(factory),
+                    new AudiobookshelfLibraryClient(factory),
+                    new KavitaLibraryClient(factory, _cache),
+                    new KomgaLibraryClient(factory),
+                    new CalibreWebLibraryClient(factory),
+                ],
                 _cache));
     }
 

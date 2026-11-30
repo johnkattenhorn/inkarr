@@ -11,17 +11,125 @@ type LibraryFormProps = {
   readonly initial: LibrarySettings;
 };
 
+const REMOTE_PROVIDERS = new Set(['BookLore', 'Audiobookshelf', 'Kavita', 'Komga', 'CalibreWeb']);
+
+function getServerPlaceholder(provider: string): string {
+  switch (provider) {
+    case 'BookLore':
+      return 'http://booklore:6060';
+    case 'Kavita':
+      return 'http://kavita:5000';
+    case 'Komga':
+      return 'http://komga:25600';
+    case 'CalibreWeb':
+      return 'http://calibre-web-automated:8083';
+    default:
+      return 'http://audiobookshelf:13378';
+  }
+}
+
+type RemoteFieldsProps = {
+  readonly provider: string;
+  readonly serverAddress: string;
+  readonly publicAddress: string;
+  readonly username: string;
+  readonly apiKey: string;
+  readonly hasApiKey: boolean;
+  readonly libraryId: string;
+  readonly onServerAddress: (value: string) => void;
+  readonly onPublicAddress: (value: string) => void;
+  readonly onUsername: (value: string) => void;
+  readonly onApiKey: (value: string) => void;
+  readonly onLibraryId: (value: string) => void;
+};
+
+function RemoteLibraryFields(props: RemoteFieldsProps) {
+  const { provider } = props;
+  const showsUsername = provider === 'CalibreWeb' || provider === 'Komga';
+  const secretLabel =
+    provider === 'CalibreWeb'
+      ? 'Password'
+      : provider === 'Komga'
+        ? 'API key (or password if username set)'
+        : 'API token';
+
+  return (
+    <>
+      <div className="grid-2">
+        <label className="field">
+          <span>Internal server URL</span>
+          <input
+            type="url"
+            placeholder={getServerPlaceholder(provider)}
+            value={props.serverAddress}
+            onChange={(e) => props.onServerAddress(e.target.value)}
+          />
+        </label>
+        <label className="field">
+          <span>Public reader URL (optional — used for &ldquo;Read&rdquo; links)</span>
+          <input
+            type="url"
+            placeholder="https://books.example.com"
+            value={props.publicAddress}
+            onChange={(e) => props.onPublicAddress(e.target.value)}
+          />
+        </label>
+      </div>
+
+      {showsUsername && (
+        <label className="field">
+          <span>
+            Username{' '}
+            {provider === 'Komga' ? '(optional — leave blank to use X-API-Key)' : '(OPDS login)'}
+          </span>
+          <input
+            type="text"
+            placeholder={provider === 'CalibreWeb' ? 'admin' : ''}
+            value={props.username}
+            onChange={(e) => props.onUsername(e.target.value)}
+          />
+        </label>
+      )}
+
+      <div className="grid-2">
+        <label className="field">
+          <span>
+            {secretLabel} {props.hasApiKey ? '(stored — leave blank to keep)' : ''}
+          </span>
+          <input
+            type="password"
+            value={props.apiKey}
+            onChange={(e) => props.onApiKey(e.target.value)}
+          />
+        </label>
+        {provider !== 'CalibreWeb' && (
+          <label className="field">
+            <span>Library ID {provider === 'Audiobookshelf' ? '(required)' : '(optional)'}</span>
+            <input
+              type="text"
+              placeholder={provider === 'Audiobookshelf' ? 'lib_xxxxxxxx' : '1'}
+              value={props.libraryId}
+              onChange={(e) => props.onLibraryId(e.target.value)}
+            />
+          </label>
+        )}
+      </div>
+    </>
+  );
+}
+
 function LibraryForm({ initial }: LibraryFormProps) {
   const queryClient = useQueryClient();
   const [provider, setProvider] = useState(initial.provider);
   const [serverAddress, setServerAddress] = useState(initial.serverAddress);
   const [publicAddress, setPublicAddress] = useState(initial.publicAddress);
+  const [username, setUsername] = useState(initial.username);
   const [apiKey, setApiKey] = useState('');
   const [libraryId, setLibraryId] = useState(initial.libraryId);
   const [feedback, setFeedback] = useState<{ kind: 'ok' | 'err'; text: string } | null>(null);
 
-  const needsRemote =
-    provider === 'BookLore' || provider === 'Audiobookshelf' || provider === 'Kavita';
+  const needsRemote = REMOTE_PROVIDERS.has(provider);
+  const showsUsername = provider === 'CalibreWeb' || provider === 'Komga';
 
   const saveMutation = useMutation({
     mutationFn: () =>
@@ -29,6 +137,7 @@ function LibraryForm({ initial }: LibraryFormProps) {
         provider,
         serverAddress,
         publicAddress,
+        username: showsUsername ? username : '',
         apiKey: apiKey || null,
         clearApiKey: false,
         libraryId,
@@ -51,6 +160,7 @@ function LibraryForm({ initial }: LibraryFormProps) {
         provider,
         serverAddress,
         publicAddress,
+        username: showsUsername ? username : '',
         apiKey: apiKey || null,
         libraryId,
       }),
@@ -85,6 +195,8 @@ function LibraryForm({ initial }: LibraryFormProps) {
             <option value="BookLore">BookLore (Recommended)</option>
             <option value="Audiobookshelf">Audiobookshelf (eBooks)</option>
             <option value="Kavita">Kavita (eBooks)</option>
+            <option value="Komga">Komga</option>
+            <option value="CalibreWeb">Calibre-Web / CWA</option>
             <option value="LocalFolder">Local eBook folder</option>
           </select>
         </label>
@@ -97,50 +209,20 @@ function LibraryForm({ initial }: LibraryFormProps) {
       </div>
 
       {needsRemote && (
-        <>
-          <div className="grid-2">
-            <label className="field">
-              <span>Internal server URL</span>
-              <input
-                type="url"
-                placeholder={
-                  provider === 'BookLore'
-                    ? 'http://booklore:6060'
-                    : provider === 'Kavita'
-                      ? 'http://kavita:5000'
-                      : 'http://audiobookshelf:13378'
-                }
-                value={serverAddress}
-                onChange={(e) => setServerAddress(e.target.value)}
-              />
-            </label>
-            <label className="field">
-              <span>Public reader URL (optional — used for &ldquo;Read&rdquo; links)</span>
-              <input
-                type="url"
-                placeholder="https://books.example.com"
-                value={publicAddress}
-                onChange={(e) => setPublicAddress(e.target.value)}
-              />
-            </label>
-          </div>
-
-          <div className="grid-2">
-            <label className="field">
-              <span>API token {initial.hasApiKey ? '(stored — leave blank to keep)' : ''}</span>
-              <input type="password" value={apiKey} onChange={(e) => setApiKey(e.target.value)} />
-            </label>
-            <label className="field">
-              <span>Library ID {provider === 'Audiobookshelf' ? '(required)' : '(optional)'}</span>
-              <input
-                type="text"
-                placeholder={provider === 'Audiobookshelf' ? 'lib_xxxxxxxx' : '1'}
-                value={libraryId}
-                onChange={(e) => setLibraryId(e.target.value)}
-              />
-            </label>
-          </div>
-        </>
+        <RemoteLibraryFields
+          provider={provider}
+          serverAddress={serverAddress}
+          publicAddress={publicAddress}
+          username={username}
+          apiKey={apiKey}
+          hasApiKey={initial.hasApiKey}
+          libraryId={libraryId}
+          onServerAddress={setServerAddress}
+          onPublicAddress={setPublicAddress}
+          onUsername={setUsername}
+          onApiKey={setApiKey}
+          onLibraryId={setLibraryId}
+        />
       )}
 
       <div className="row-actions">
@@ -171,8 +253,8 @@ export function LibrarySettingsPanel() {
       <div>
         <h2>eBook Library &amp; Reader</h2>
         <p className="muted">
-          Connect BookLore, Audiobookshelf, Kavita, or a mounted local folder to detect owned books,
-          trigger library scans, and link directly to your reader.
+          Connect BookLore, Audiobookshelf, Kavita, Komga, Calibre-Web / CWA, or a mounted local
+          folder to detect owned books, trigger library scans, and link directly to your reader.
         </p>
       </div>
       {query.isPending ? (

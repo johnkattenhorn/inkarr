@@ -5,9 +5,12 @@ using Inkarr.Infrastructure.Catalog;
 
 namespace Inkarr.Infrastructure.Library;
 
-public sealed class BookLoreLibraryClient(IHttpClientFactory httpClientFactory)
+public sealed class BookLoreLibraryClient(IHttpClientFactory httpClientFactory) : ILibraryAdapter
 {
     public const string HttpClientName = "booklore";
+
+    public string ProviderName => "BookLore";
+    public string SuccessSummary => "Connected to BookLore.";
 
     public async Task<ErrorOr<IReadOnlyList<LibraryItem>>> FetchItemsAsync(
         LibraryRuntimeConfig config,

@@ -698,7 +698,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Returns eBook library adapter settings (BookLore, Audiobookshelf, LocalFolder). */
+        /** Returns eBook library adapter settings (BookLore, Audiobookshelf, Kavita, Komga, CalibreWeb, LocalFolder). */
         get: operations["GetLibrarySettings"];
         /** Updates eBook library adapter settings. */
         put: operations["UpdateLibrarySettings"];
@@ -1122,6 +1122,7 @@ export interface components {
             provider: string;
             serverAddress: string;
             publicAddress: string;
+            username: string;
             hasApiKey: boolean;
             libraryId: string;
             libraryDirectory: string;
@@ -1419,6 +1420,7 @@ export interface components {
             publicAddress: string;
             apiKey: null | string;
             libraryId: string;
+            username?: null | string;
         };
         TestLibraryConnectionResponse: {
             result: components["schemas"]["LibraryTestResult"];
@@ -1520,6 +1522,7 @@ export interface components {
             apiKey: null | string;
             clearApiKey: boolean;
             libraryId: string;
+            username?: null | string;
         };
         UpdateLibrarySettingsResponse: {
             settings: components["schemas"]["GetLibrarySettingsResponse"];
