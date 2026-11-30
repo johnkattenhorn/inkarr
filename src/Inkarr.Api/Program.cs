@@ -85,11 +85,13 @@ var app = builder.Build();
 
 app.UseForwardedHeaders();
 app.UseWhen(
-    static ctx => ctx.Request.Path.StartsWithSegments("/api", StringComparison.OrdinalIgnoreCase),
+    static ctx => ctx.Request.Path.StartsWithSegments("/api", StringComparison.OrdinalIgnoreCase)
+        || ctx.Request.Path.StartsWithSegments("/opds", StringComparison.OrdinalIgnoreCase),
     static apiApp => apiApp.UseSecurityHeaders(static policies => policies
         .AddDefaultApiSecurityHeaders()));
 app.UseWhen(
-    static ctx => !ctx.Request.Path.StartsWithSegments("/api", StringComparison.OrdinalIgnoreCase),
+    static ctx => !ctx.Request.Path.StartsWithSegments("/api", StringComparison.OrdinalIgnoreCase)
+        && !ctx.Request.Path.StartsWithSegments("/opds", StringComparison.OrdinalIgnoreCase),
     static webApp => webApp.UseSecurityHeaders(static policies => policies
         .AddFrameOptionsDeny()
         .AddContentTypeOptionsNoSniff()
@@ -123,6 +125,8 @@ app.MapRequestEndpoints();
 app.MapFollowEndpoints();
 app.MapReadingListEndpoints();
 app.MapUserEndpoints();
+app.MapProfileEndpoints();
+app.MapOpdsEndpoints();
 app.MapInviteEndpoints();
 app.MapSettingsEndpoints();
 app.MapIntegrationSettingsEndpoints();

@@ -60,6 +60,10 @@ Go to **Settings → Library**:
 - **Calibre-Web / CWA:** Set internal URL (`http://calibre-web-automated:8083`), public URL, Username, and Password. Inkarr reads the OPDS feed (`/opds/books`) for ownership detection and provides direct **Read in CalibreWeb** links (CWA watches its ingest folder automatically).
 - **Local Folder:** Scans `Inkarr__LibraryDir` directly with no external reader required.
 
+### Built-in OPDS 1.2 Feed (Tablet & Mobile Reader Apps)
+
+Every signed-in user can open **My Reader** in the sidebar to generate a personal OPDS token and connect any OPDS-compatible tablet or mobile app (**Yomu**, **Panels**, **MapleRead**, **Readest**, **KOReader**, **Moon+ Reader**, **PocketBook**) directly to `https://inkarr.example.com/opds` using HTTP Basic Auth (username + generated OPDS token). The feed exposes **My Requested Books**, **Recently Added**, **All Library Books**, and **Search**.
+
 ## 6. Audiobook Companion (Spokarr)
 
 If you also run [Spokarr](https://github.com/BlugDeg/Spokarr) for audiobooks:

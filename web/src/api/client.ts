@@ -27,6 +27,7 @@ export type NotificationSettings = components['schemas']['GetNotificationSetting
 export type LogEntryDto = components['schemas']['LogEntryDto'];
 export type SpokarrSettings = components['schemas']['GetSpokarrSettingsResponse'];
 export type AudiobookStatus = components['schemas']['GetBookAudiobookStatusResponse'];
+export type ReaderProfile = components['schemas']['GetMyReaderProfileResponse'];
 
 export type ApiError = {
   readonly kind: 'network' | 'http';
@@ -347,3 +348,14 @@ export const requestBookAudiobook = (bookRef: string, asin: string) =>
       body: { asin },
     }),
   );
+
+export const fetchMyReaderProfile = (signal?: AbortSignal) =>
+  unwrap(() => apiClient.GET('/api/profile', { signal }));
+
+export const updateMyReaderProfile = (
+  body: components['schemas']['ProfileEndpointsUpdateProfileBody'],
+) => unwrap(() => apiClient.PUT('/api/profile', { body }));
+
+export const rotateOpdsToken = () => unwrap(() => apiClient.POST('/api/profile/opds/rotate'));
+
+export const revokeOpdsToken = () => unwrap(() => apiClient.DELETE('/api/profile/opds'));

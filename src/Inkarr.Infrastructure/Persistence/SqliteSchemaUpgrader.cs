@@ -49,7 +49,22 @@ internal static class SqliteSchemaUpgrader
         await EnsureColumnAsync(db, "library_settings", "Username", """ALTER TABLE "library_settings" ADD COLUMN "Username" TEXT NOT NULL DEFAULT '';""", cancellationToken);
         await EnsureMilestone5TablesAsync(db, cancellationToken);
         await EnsureSpokarrTableAsync(db, cancellationToken);
+        await EnsureReaderProfileTableAsync(db, cancellationToken);
     }
+
+    private static Task<int> EnsureReaderProfileTableAsync(InkarrDbContext db, CancellationToken cancellationToken) =>
+        db.Database.ExecuteSqlRawAsync(
+            """
+            CREATE TABLE IF NOT EXISTS "user_reader_profiles" (
+                "UserId" TEXT NOT NULL CONSTRAINT "PK_user_reader_profiles" PRIMARY KEY,
+                "OpdsTokenHash" TEXT NULL,
+                "OpdsTokenCreatedAt" TEXT NULL,
+                "KindleEmail" TEXT NULL,
+                "AutoSendToKindle" INTEGER NOT NULL DEFAULT 0,
+                "UpdatedAt" TEXT NOT NULL
+            );
+            """,
+            cancellationToken);
 
     private static Task<int> EnsureSpokarrTableAsync(InkarrDbContext db, CancellationToken cancellationToken) =>
         db.Database.ExecuteSqlRawAsync(

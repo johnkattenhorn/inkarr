@@ -1044,6 +1044,98 @@
         }
       }
     },
+    "/api/profile": {
+      "get": {
+        "tags": [
+          "Profile"
+        ],
+        "summary": "Returns the signed-in user's reader preferences and OPDS token status.",
+        "operationId": "GetMyReaderProfile",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GetMyReaderProfileResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Profile"
+        ],
+        "summary": "Updates the signed-in user's reader preferences.",
+        "operationId": "UpdateMyReaderProfile",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProfileEndpointsUpdateProfileBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UpdateMyReaderProfileResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/profile/opds/rotate": {
+      "post": {
+        "tags": [
+          "Profile"
+        ],
+        "summary": "Generates or rotates the signed-in user's OPDS feed token (returned once).",
+        "operationId": "RotateOpdsToken",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RotateOpdsTokenResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/profile/opds": {
+      "delete": {
+        "tags": [
+          "Profile"
+        ],
+        "summary": "Revokes the signed-in user's OPDS feed token immediately.",
+        "operationId": "RevokeOpdsToken",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RevokeOpdsTokenResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/invites": {
       "get": {
         "tags": [
@@ -2889,6 +2981,33 @@
           }
         }
       },
+      "GetMyReaderProfileResponse": {
+        "required": [
+          "username",
+          "preferredFormat",
+          "hasOpdsToken",
+          "opdsTokenCreatedAt"
+        ],
+        "type": "object",
+        "properties": {
+          "username": {
+            "type": "string"
+          },
+          "preferredFormat": {
+            "$ref": "#/components/schemas/EbookFormat"
+          },
+          "hasOpdsToken": {
+            "type": "boolean"
+          },
+          "opdsTokenCreatedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          }
+        }
+      },
       "GetNotificationSettingsResponse": {
         "required": [
           "discordEnabled",
@@ -3392,6 +3511,17 @@
           }
         }
       },
+      "ProfileEndpointsUpdateProfileBody": {
+        "required": [
+          "preferredFormat"
+        ],
+        "type": "object",
+        "properties": {
+          "preferredFormat": {
+            "$ref": "#/components/schemas/EbookFormat"
+          }
+        }
+      },
       "ReadingListEndpointsImportGoodreadsBody": {
         "required": [
           "csvContent"
@@ -3712,6 +3842,32 @@
         "properties": {
           "revoked": {
             "type": "boolean"
+          }
+        }
+      },
+      "RevokeOpdsTokenResponse": {
+        "required": [
+          "profile"
+        ],
+        "type": "object",
+        "properties": {
+          "profile": {
+            "$ref": "#/components/schemas/GetMyReaderProfileResponse"
+          }
+        }
+      },
+      "RotateOpdsTokenResponse": {
+        "required": [
+          "token",
+          "profile"
+        ],
+        "type": "object",
+        "properties": {
+          "token": {
+            "type": "string"
+          },
+          "profile": {
+            "$ref": "#/components/schemas/GetMyReaderProfileResponse"
           }
         }
       },
@@ -4493,6 +4649,17 @@
           }
         }
       },
+      "UpdateMyReaderProfileResponse": {
+        "required": [
+          "profile"
+        ],
+        "type": "object",
+        "properties": {
+          "profile": {
+            "$ref": "#/components/schemas/GetMyReaderProfileResponse"
+          }
+        }
+      },
       "UpdateNotificationSettingsRequest": {
         "required": [
           "discordEnabled",
@@ -4802,6 +4969,9 @@
     },
     {
       "name": "Users"
+    },
+    {
+      "name": "Profile"
     },
     {
       "name": "Invites"
