@@ -30,12 +30,14 @@ self.addEventListener('activate', (event) => {
 
 self.addEventListener('fetch', (event) => {
   const url = new URL(event.request.url);
+  const lowerPath = url.pathname.toLowerCase();
   if (
     event.request.method !== 'GET' ||
     url.origin !== self.location.origin ||
-    url.pathname.startsWith('/api/') ||
-    url.pathname === '/opds' ||
-    url.pathname.startsWith('/opds/')
+    lowerPath === '/api' ||
+    lowerPath.startsWith('/api/') ||
+    lowerPath === '/opds' ||
+    lowerPath.startsWith('/opds/')
   ) {
     return;
   }
@@ -52,6 +54,6 @@ self.addEventListener('fetch', (event) => {
         }
         return response;
       })
-      .catch(() => caches.match(event.request)),
+      .catch(() => caches.open(CACHE_NAME).then((cache) => cache.match(event.request))),
   );
 });

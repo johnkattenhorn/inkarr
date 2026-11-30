@@ -1,4 +1,9 @@
-import type { FoliateRelocateDetail, FoliateTocItem, FoliateViewElement } from 'foliate-js/view.js';
+import type {
+  FoliateBook,
+  FoliateRelocateDetail,
+  FoliateTocItem,
+  FoliateViewElement,
+} from 'foliate-js/view.js';
 import type { ReaderPreferences, ReaderTheme } from './offlineBooks.ts';
 import { attachEpubSanitizer, isSafeExternalHref } from './sanitizeEpub.ts';
 
@@ -10,6 +15,7 @@ export type ReaderLocationUpdate = {
 
 export type FoliateReaderHandle = {
   readonly toc: readonly FoliateTocItem[];
+  readonly bookTitle: string | null;
   next: () => Promise<void>;
   prev: () => Promise<void>;
   goTo: (href: string) => Promise<void>;
@@ -45,6 +51,34 @@ function isFoliateView(el: HTMLElement): el is FoliateViewElement {
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null;
+}
+
+function extractBookTitle(book: FoliateBook): string | null {
+  const raw = book.metadata?.title;
+  if (typeof raw === 'string' && raw.trim().length > 0) {
+    return raw.trim();
+  }
+  if (isRecord(raw)) {
+    for (const val of Object.values(raw)) {
+      if (typeof val === 'string' && val.trim().length > 0) {
+        return val.trim();
+      }
+    }
+  }
+  return null;
+}
+
+async function assertZipEpubMagicBytes(blob: Blob): Promise<void> {
+  const bytes = new Uint8Array(await blob.slice(0, 4).arrayBuffer());
+  if (
+    bytes.length < 4 ||
+    bytes[0] !== 0x50 ||
+    bytes[1] !== 0x4b ||
+    bytes[2] !== 0x03 ||
+    bytes[3] !== 0x04
+  ) {
+    throw new Error('The file is not a valid EPUB archive.');
+  }
 }
 
 function parseRelocateDetail(event: Event): FoliateRelocateDetail | null {
@@ -117,6 +151,7 @@ export async function mountFoliateReader(
   prefs: ReaderPreferences,
   onRelocate: (update: ReaderLocationUpdate) => void,
 ): Promise<FoliateReaderHandle> {
+  await assertZipEpubMagicBytes(blob);
   const foliateModule = await import('foliate-js/view.js');
   const file = new File([blob], 'book.epub', { type: 'application/epub+zip' });
   const book = await foliateModule.makeBook(file);
@@ -140,6 +175,7 @@ export async function mountFoliateReader(
 
   return {
     toc: book.toc ?? [],
+    bookTitle: extractBookTitle(book),
     next: () => viewEl.next(),
     prev: () => viewEl.prev(),
     goTo: (href: string) => viewEl.goTo(href),

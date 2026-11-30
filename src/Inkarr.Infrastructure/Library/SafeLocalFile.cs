@@ -1,3 +1,4 @@
+using System.IO.Compression;
 using ErrorOr;
 using Inkarr.Domain.Files;
 
@@ -5,6 +6,10 @@ namespace Inkarr.Infrastructure.Library;
 
 public static class SafeLocalFile
 {
+    private const long MaxEmbeddedEpubBytes = 100L * 1024L * 1024L;
+    private const long MaxEpubUncompressedBytes = 250L * 1024L * 1024L;
+    private const int MaxEpubEntries = 5_000;
+
     public static ErrorOr<string> ResolveExistingWithinRoot(string rootDirectory, string candidatePath)
     {
         var safe = SafeFilePath.ResolveWithinRoot(rootDirectory, candidatePath);
@@ -39,17 +44,28 @@ public static class SafeLocalFile
 
         try
         {
-            Span<byte> header = stackalloc byte[4];
+            var fileInfo = new FileInfo(filePath);
+            if (fileInfo.Length > MaxEmbeddedEpubBytes)
+            {
+                return Error.Validation(
+                    "reader.file_too_large",
+                    "This EPUB exceeds the 100 MB embedded reader limit. Use Download or OPDS instead.");
+            }
+
             using var stream = File.OpenRead(filePath);
+            Span<byte> header = stackalloc byte[4];
             var read = stream.Read(header);
             if (!SafeFilePath.HasValidEpubMagicBytes(header[..read]))
             {
-                return Error.Validation(
-                    "reader.invalid_epub",
-                    "The file content does not match a valid EPUB archive.");
+                return Error.Validation("reader.invalid_epub", "The file content does not match a valid EPUB archive.");
             }
 
-            return Result.Success;
+            stream.Position = 0;
+            return ValidateEpubArchiveStructure(stream);
+        }
+        catch (InvalidDataException)
+        {
+            return Error.Validation("reader.invalid_epub", "The EPUB archive is corrupted or invalid.");
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
@@ -77,6 +93,35 @@ public static class SafeLocalFile
         {
             return Error.NotFound("file.unreadable", "Unable to read the eBook file from disk.");
         }
+    }
+
+    private static ErrorOr<Success> ValidateEpubArchiveStructure(FileStream stream)
+    {
+        using var zip = new ZipArchive(stream, ZipArchiveMode.Read, leaveOpen: true);
+        if (zip.Entries.Count > MaxEpubEntries)
+        {
+            return Error.Validation("reader.invalid_epub", "The EPUB archive exceeds the allowed entry limit.");
+        }
+
+        var hasContainer = false;
+        long totalUncompressed = 0;
+        foreach (var entry in zip.Entries)
+        {
+            if (string.Equals(entry.FullName, "META-INF/container.xml", StringComparison.OrdinalIgnoreCase))
+            {
+                hasContainer = true;
+            }
+
+            totalUncompressed += entry.Length;
+            if (totalUncompressed > MaxEpubUncompressedBytes)
+            {
+                return Error.Validation("reader.file_too_large", "The EPUB archive exceeds the safe uncompressed size limit.");
+            }
+        }
+
+        return hasContainer
+            ? Result.Success
+            : Error.Validation("reader.invalid_epub", "The archive is missing META-INF/container.xml and is not a valid EPUB.");
     }
 
     private static bool HasSymlinkInsideRoot(string fullRoot, string fullPath)

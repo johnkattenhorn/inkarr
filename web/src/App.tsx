@@ -1,6 +1,7 @@
-import { lazy, Suspense, useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { fetchSystemStatus, logoutSession, type UserSummary } from './api/client.ts';
+import { clearAllOfflineReaderData } from './reader/offlineBooks.ts';
 import { BookDetailPage } from './pages/BookDetailPage.tsx';
 import { DiscoverPage } from './pages/DiscoverPage.tsx';
 import { FollowsPage } from './pages/FollowsPage.tsx';
@@ -17,6 +18,14 @@ import { UsersPage } from './pages/UsersPage.tsx';
 
 const LazyReaderPage = lazy(() => import('./pages/ReaderPage.tsx'));
 
+function safeDecodeUriComponent(raw: string): string {
+  try {
+    return decodeURIComponent(raw);
+  } catch {
+    return raw;
+  }
+}
+
 function readRoute(): string {
   return window.location.hash.replace(/^#/, '') || '/';
 }
@@ -27,7 +36,7 @@ function renderAuthenticatedView(route: string, user: UserSummary) {
 
   const bookMatch = /^\/book\/(.+)$/.exec(pathPart);
   if (bookMatch?.[1]) {
-    return <BookDetailPage bookRef={decodeURIComponent(bookMatch[1])} user={user} />;
+    return <BookDetailPage bookRef={safeDecodeUriComponent(bookMatch[1])} user={user} />;
   }
   if (pathPart === '/search') {
     return <SearchPage query={params.get('q') ?? ''} genre={params.get('genre') ?? ''} />;
@@ -67,8 +76,37 @@ function getActiveNav(route: string): string {
   return 'discover';
 }
 
+function SidebarFooter({
+  user,
+  version,
+  onSignOut,
+}: {
+  readonly user: UserSummary;
+  readonly version: string;
+  readonly onSignOut: () => void;
+}) {
+  return (
+    <footer className="sidebar-footer">
+      <div className="user-chip">
+        <div>
+          <strong>{user.username}</strong>
+          <div className="muted small">{user.role}</div>
+        </div>
+        <button type="button" className="btn btn-ghost" onClick={onSignOut}>
+          Sign out
+        </button>
+      </div>
+      <span>v{version}</span>
+      <a href="https://github.com/BlugDeg/Spokarr" target="_blank" rel="noreferrer">
+        Inspired by Spokarr
+      </a>
+    </footer>
+  );
+}
+
 export function App() {
   const queryClient = useQueryClient();
+  const prevUserIdRef = useRef<string | null>(null);
   const [route, setRoute] = useState(readRoute);
   const [searchInput, setSearchInput] = useState('');
 
@@ -83,11 +121,22 @@ export function App() {
     queryFn: ({ signal }) => fetchSystemStatus(signal),
   });
 
+  const currentUserId = statusQuery.data?.ok ? (statusQuery.data.data.user?.id ?? null) : null;
+  useEffect(() => {
+    const prev = prevUserIdRef.current;
+    if (prev !== null && currentUserId !== null && prev !== currentUserId) {
+      queryClient.removeQueries({ predicate: (q) => q.queryKey[0] !== 'system' });
+    }
+    prevUserIdRef.current = currentUserId;
+  }, [currentUserId, queryClient]);
+
   const refreshStatus = () =>
     void queryClient.invalidateQueries({ queryKey: ['system', 'status'] });
 
   async function handleSignOut() {
     await logoutSession();
+    await clearAllOfflineReaderData();
+    queryClient.clear();
     try {
       sessionStorage.setItem('inkarr_signed_out', '1');
     } catch {
@@ -142,7 +191,7 @@ export function App() {
   const [routePath = '/'] = route.split('?');
   const readMatch = /^\/read\/(.+)$/.exec(routePath);
   if (readMatch?.[1]) {
-    const targetBookRef = decodeURIComponent(readMatch[1]);
+    const targetBookRef = safeDecodeUriComponent(readMatch[1]);
     return (
       <Suspense
         fallback={
@@ -151,7 +200,7 @@ export function App() {
           </div>
         }
       >
-        <LazyReaderPage bookRef={targetBookRef} />
+        <LazyReaderPage bookRef={targetBookRef} userId={user.id} />
       </Suspense>
     );
   }
@@ -204,21 +253,11 @@ export function App() {
             </>
           )}
         </nav>
-        <footer className="sidebar-footer">
-          <div className="user-chip">
-            <div>
-              <strong>{user.username}</strong>
-              <div className="muted small">{user.role}</div>
-            </div>
-            <button type="button" className="btn btn-ghost" onClick={() => void handleSignOut()}>
-              Sign out
-            </button>
-          </div>
-          <span>v{status.version}</span>
-          <a href="https://github.com/BlugDeg/Spokarr" target="_blank" rel="noreferrer">
-            Inspired by Spokarr
-          </a>
-        </footer>
+        <SidebarFooter
+          user={user}
+          version={status.version}
+          onSignOut={() => void handleSignOut()}
+        />
       </aside>
 
       <main className="main">

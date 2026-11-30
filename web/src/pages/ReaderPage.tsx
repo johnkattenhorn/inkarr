@@ -207,18 +207,19 @@ function ReaderSettingsDrawer({
 }
 
 async function resolveInitialReaderState(
+  userId: string,
   bookRef: string,
   signal: AbortSignal,
 ): Promise<{ meta: BookMeta; initialCfi: string | null; blob: Blob; fromCache: boolean }> {
-  const localProg = loadLocalProgress(bookRef);
+  const localProg = loadLocalProgress(userId, bookRef);
   const [detailRes, serverProgRes, cachedBlob] = await Promise.all([
-    fetchBookDetail(bookRef, signal).catch(() => null),
-    fetchReadingProgress(bookRef, signal).catch(() => null),
-    getOfflineBookBlob(bookRef),
+    fetchBookDetail(bookRef, signal),
+    fetchReadingProgress(bookRef, signal),
+    getOfflineBookBlob(userId, bookRef),
   ]);
 
-  const book = detailRes?.ok ? detailRes.data.book : null;
-  const serverProg = serverProgRes?.ok ? serverProgRes.data.progress : null;
+  const book = detailRes.ok ? detailRes.data.book : null;
+  const serverProg = serverProgRes.ok ? serverProgRes.data.progress : null;
 
   const meta: BookMeta = {
     title: book?.title ?? serverProg?.title ?? localProg?.title ?? 'eBook',
@@ -269,8 +270,13 @@ async function resolveInitialReaderState(
   return { meta, initialCfi, blob, fromCache: false };
 }
 
-function persistReaderProgress(bookRef: string, meta: BookMeta, loc: ReaderLocationUpdate): void {
-  saveLocalProgress({
+function persistReaderProgress(
+  userId: string,
+  bookRef: string,
+  meta: BookMeta,
+  loc: ReaderLocationUpdate,
+): void {
+  saveLocalProgress(userId, {
     bookKey: bookRef,
     bookRef,
     title: meta.title,
@@ -292,7 +298,11 @@ function persistReaderProgress(bookRef: string, meta: BookMeta, loc: ReaderLocat
   });
 }
 
-function useReaderSession(bookRef: string, stageRef: React.RefObject<HTMLDivElement | null>) {
+function useReaderSession(
+  userId: string,
+  bookRef: string,
+  stageRef: React.RefObject<HTMLDivElement | null>,
+) {
   const handleRef = useRef<FoliateReaderHandle | null>(null);
   const blobRef = useRef<Blob | null>(null);
   const metaRef = useRef<BookMeta>(DEFAULT_BOOK_META);
@@ -309,8 +319,8 @@ function useReaderSession(bookRef: string, stageRef: React.RefObject<HTMLDivElem
   const [offlineBusy, setOfflineBusy] = useState(false);
 
   const flushProgress = useCallback(
-    (loc: ReaderLocationUpdate) => persistReaderProgress(bookRef, metaRef.current, loc),
-    [bookRef],
+    (loc: ReaderLocationUpdate) => persistReaderProgress(userId, bookRef, metaRef.current, loc),
+    [userId, bookRef],
   );
 
   const scheduleProgressSync = useCallback(
@@ -318,14 +328,10 @@ function useReaderSession(bookRef: string, stageRef: React.RefObject<HTMLDivElem
       latestLocationRef.current = loc;
       setFraction(loc.fraction);
       setChapterLabel(loc.chapterLabel);
-      if (syncTimerRef.current !== null) {
-        window.clearTimeout(syncTimerRef.current);
-      }
+      if (syncTimerRef.current !== null) window.clearTimeout(syncTimerRef.current);
       syncTimerRef.current = window.setTimeout(() => {
         syncTimerRef.current = null;
-        if (latestLocationRef.current) {
-          flushProgress(latestLocationRef.current);
-        }
+        if (latestLocationRef.current) flushProgress(latestLocationRef.current);
       }, 1500);
     },
     [flushProgress],
@@ -339,28 +345,19 @@ function useReaderSession(bookRef: string, stageRef: React.RefObject<HTMLDivElem
       setLoading(true);
       setError(null);
       try {
-        const {
-          meta: loadedMeta,
-          initialCfi,
-          blob,
-          fromCache,
-        } = await resolveInitialReaderState(bookRef, controller.signal);
-        if (!active) {
-          return;
-        }
-        metaRef.current = loadedMeta;
-        blobRef.current = blob;
-        setMeta(loadedMeta);
-        setSavedOffline(fromCache || (await isBookSavedOffline(bookRef)));
+        const init = await resolveInitialReaderState(userId, bookRef, controller.signal);
+        if (!active) return;
+        metaRef.current = init.meta;
+        blobRef.current = init.blob;
+        setMeta(init.meta);
+        setSavedOffline(init.fromCache || (await isBookSavedOffline(userId, bookRef)));
 
         const container = stageRef.current;
-        if (!container) {
-          return;
-        }
+        if (!container) return;
         const reader = await mountFoliateReader(
           container,
-          blob,
-          initialCfi,
+          init.blob,
+          init.initialCfi,
           loadReaderPrefs(),
           scheduleProgressSync,
         );
@@ -368,70 +365,57 @@ function useReaderSession(bookRef: string, stageRef: React.RefObject<HTMLDivElem
           reader.destroy();
           return;
         }
+        if (init.meta.title === 'eBook' && reader.bookTitle) {
+          metaRef.current = { ...init.meta, title: reader.bookTitle };
+          setMeta(metaRef.current);
+        }
         handleRef.current = reader;
         setToc(reader.toc);
         setLoading(false);
       } catch (err) {
-        if (!active || controller.signal.aborted) {
-          return;
-        }
+        if (!active || controller.signal.aborted) return;
         setError(err instanceof Error ? err.message : 'Unable to open eBook.');
         setLoading(false);
       }
     }
 
     void loadBook();
-
-    const onVisibilityChange = () => {
+    const onHide = () => {
       if (document.visibilityState === 'hidden' && latestLocationRef.current) {
         flushProgress(latestLocationRef.current);
       }
     };
-    document.addEventListener('visibilitychange', onVisibilityChange);
+    document.addEventListener('visibilitychange', onHide);
 
     return () => {
       active = false;
       controller.abort();
-      document.removeEventListener('visibilitychange', onVisibilityChange);
-      if (syncTimerRef.current !== null) {
-        window.clearTimeout(syncTimerRef.current);
-        syncTimerRef.current = null;
-      }
-      if (latestLocationRef.current) {
-        flushProgress(latestLocationRef.current);
-      }
+      document.removeEventListener('visibilitychange', onHide);
+      if (syncTimerRef.current !== null) window.clearTimeout(syncTimerRef.current);
+      if (latestLocationRef.current) flushProgress(latestLocationRef.current);
       handleRef.current?.destroy();
       handleRef.current = null;
     };
-  }, [bookRef, flushProgress, scheduleProgressSync, stageRef]);
+  }, [userId, bookRef, flushProgress, scheduleProgressSync, stageRef]);
 
-  const next = useCallback(() => {
-    void handleRef.current?.next();
-  }, []);
-  const prev = useCallback(() => {
-    void handleRef.current?.prev();
-  }, []);
-  const goTo = useCallback((href: string) => {
-    void handleRef.current?.goTo(href);
-  }, []);
-  const applyPrefs = useCallback((nextPrefs: ReaderPreferences) => {
-    handleRef.current?.applyPrefs(nextPrefs);
-  }, []);
+  const next = useCallback(() => void handleRef.current?.next(), []);
+  const prev = useCallback(() => void handleRef.current?.prev(), []);
+  const goTo = useCallback((href: string) => void handleRef.current?.goTo(href), []);
+  const applyPrefs = useCallback((p: ReaderPreferences) => handleRef.current?.applyPrefs(p), []);
 
   const toggleOffline = useCallback(async () => {
     setOfflineBusy(true);
     try {
       if (savedOffline) {
-        await removeOfflineBook(bookRef);
+        await removeOfflineBook(userId, bookRef);
         setSavedOffline(false);
       } else if (blobRef.current) {
-        const ok = await saveBookOffline(bookRef, blobRef.current);
-        setSavedOffline(ok);
+        setSavedOffline(await saveBookOffline(userId, bookRef, blobRef.current));
       }
     } finally {
       setOfflineBusy(false);
     }
-  }, [bookRef, savedOffline]);
+  }, [userId, bookRef, savedOffline]);
 
   return {
     meta,
@@ -484,7 +468,13 @@ function ReaderTopBar({
   );
 }
 
-export function ReaderPage({ bookRef }: { readonly bookRef: string }) {
+export function ReaderPage({
+  bookRef,
+  userId,
+}: {
+  readonly bookRef: string;
+  readonly userId: string;
+}) {
   const stageRef = useRef<HTMLDivElement | null>(null);
   const touchStartXRef = useRef<number | null>(null);
   const {
@@ -501,7 +491,7 @@ export function ReaderPage({ bookRef }: { readonly bookRef: string }) {
     goTo,
     applyPrefs,
     toggleOffline,
-  } = useReaderSession(bookRef, stageRef);
+  } = useReaderSession(userId, bookRef, stageRef);
 
   const [prefs, setPrefs] = useState<ReaderPreferences>(() => loadReaderPrefs());
   const [chromeVisible, setChromeVisible] = useState(true);

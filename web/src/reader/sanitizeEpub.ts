@@ -10,9 +10,28 @@ const BLOCKED_TAGS = new Set([
   'form',
   'frame',
   'frameset',
+  'foreignobject',
+  'set',
+  'animate',
+  'animatemotion',
+  'animatetransform',
+  'handler',
+  'listener',
 ]);
 
-const URL_ATTRS = new Set(['href', 'src', 'xlink:href', 'action', 'formaction', 'poster', 'data']);
+const URL_LOCAL_NAMES = new Set([
+  'href',
+  'src',
+  'srcset',
+  'action',
+  'formaction',
+  'poster',
+  'data',
+  'ping',
+  'cite',
+  'background',
+  'longdesc',
+]);
 
 const MARKUP_MIME_TYPES = new Set([
   'application/xhtml+xml',
@@ -20,9 +39,15 @@ const MARKUP_MIME_TYPES = new Set([
   'image/svg+xml',
   'application/xml',
   'text/xml',
+  'application/mathml+xml',
 ]);
 
-function isDangerousUri(rawValue: string): boolean {
+const SAFE_DATA_IMAGE_RE =
+  /^data:(?:image\/(?:png|jpeg|jpg|gif|webp|avif)|font\/(?:woff2?|ttf|otf));/i;
+const CSS_IMPORT_RE = /@import\b[^;]*(?:;|$)/gi;
+const CSS_URL_RE = /url\(\s*(?:"([^"]*)"|'([^']*)'|([^)\s'"]*))\s*\)/gi;
+
+function normalizeUriForCheck(rawValue: string): string {
   let normalized = '';
   for (const ch of rawValue) {
     const code = ch.charCodeAt(0);
@@ -30,6 +55,10 @@ function isDangerousUri(rawValue: string): boolean {
       normalized += ch.toLowerCase();
     }
   }
+  return normalized;
+}
+
+function isDangerousScheme(normalized: string): boolean {
   return (
     normalized.startsWith('javascript:') ||
     normalized.startsWith('vbscript:') ||
@@ -37,6 +66,31 @@ function isDangerousUri(rawValue: string): boolean {
     normalized.startsWith('data:application/xhtml') ||
     normalized.startsWith('data:image/svg+xml')
   );
+}
+
+function isAllowedInternalResourceUri(rawValue: string): boolean {
+  const normalized = normalizeUriForCheck(rawValue);
+  if (normalized.length === 0 || normalized.startsWith('#')) {
+    return true;
+  }
+  if (isDangerousScheme(normalized)) {
+    return false;
+  }
+  if (normalized.startsWith('blob:') || SAFE_DATA_IMAGE_RE.test(normalized)) {
+    return true;
+  }
+  // Reject outbound http(s), protocol-relative, and root-relative same-origin URLs
+  // so untrusted EPUBs cannot beacon externally or trigger authenticated same-origin GETs.
+  if (
+    normalized.startsWith('http:') ||
+    normalized.startsWith('https:') ||
+    normalized.startsWith('//') ||
+    normalized.startsWith('/') ||
+    /^[a-z][a-z0-9+.-]*:/i.test(normalized)
+  ) {
+    return false;
+  }
+  return true;
 }
 
 export function isSafeExternalHref(rawHref: string | undefined): boolean {
@@ -51,15 +105,65 @@ export function isSafeExternalHref(rawHref: string | undefined): boolean {
   }
 }
 
-function sanitizeDomTree(doc: Document): void {
-  const all = Array.from(doc.getElementsByTagName('*'));
-  for (const el of all) {
+export function sanitizeEpubCss(css: string): string {
+  return css
+    .replace(CSS_IMPORT_RE, '')
+    .replace(CSS_URL_RE, (_match, q1?: string, q2?: string, bare?: string) => {
+      const target = q1 ?? q2 ?? bare ?? '';
+      return isAllowedInternalResourceUri(target) ? _match : 'none';
+    });
+}
+
+function stripProcessingInstructions(root: Node): void {
+  for (const child of Array.from(root.childNodes)) {
+    if (child.nodeType === Node.PROCESSING_INSTRUCTION_NODE) {
+      child.parentNode?.removeChild(child);
+    } else if (child.hasChildNodes()) {
+      stripProcessingInstructions(child);
+    }
+  }
+}
+
+function sanitizeElementAttributes(el: Element, tag: string): void {
+  const isAnchor = tag === 'a' || tag === 'area';
+  for (const attr of Array.from(el.attributes)) {
+    const fullName = attr.name.toLowerCase();
+    const localName = attr.localName.toLowerCase();
+    if (fullName.startsWith('on') || localName.startsWith('on') || localName === 'srcdoc') {
+      el.removeAttribute(attr.name);
+      continue;
+    }
+    if (localName === 'style') {
+      el.setAttribute(attr.name, sanitizeEpubCss(attr.value));
+      continue;
+    }
+    if (!URL_LOCAL_NAMES.has(localName)) {
+      continue;
+    }
+    const normalized = normalizeUriForCheck(attr.value);
+    if (isAnchor && localName === 'href') {
+      if (isDangerousScheme(normalized) || normalized.startsWith('data:')) {
+        el.removeAttribute(attr.name);
+      }
+    } else if (!isAllowedInternalResourceUri(attr.value)) {
+      el.removeAttribute(attr.name);
+    }
+  }
+}
+
+function sanitizeDomRoot(root: Document | DocumentFragment): void {
+  stripProcessingInstructions(root);
+  const elements =
+    'getElementsByTagName' in root
+      ? Array.from(root.getElementsByTagName('*'))
+      : Array.from(root.querySelectorAll('*'));
+
+  for (const el of elements) {
     const tag = el.localName.toLowerCase();
     if (BLOCKED_TAGS.has(tag)) {
       el.remove();
       continue;
     }
-
     if (tag === 'meta') {
       const httpEquiv = el.getAttribute('http-equiv')?.trim().toLowerCase();
       if (httpEquiv === 'refresh' || httpEquiv === 'set-cookie') {
@@ -67,7 +171,6 @@ function sanitizeDomTree(doc: Document): void {
         continue;
       }
     }
-
     if (tag === 'link') {
       const rel = el.getAttribute('rel')?.trim().toLowerCase() ?? '';
       const asAttr = el.getAttribute('as')?.trim().toLowerCase() ?? '';
@@ -76,17 +179,13 @@ function sanitizeDomTree(doc: Document): void {
         continue;
       }
     }
-
-    for (const attr of Array.from(el.attributes)) {
-      const name = attr.name.toLowerCase();
-      if (name.startsWith('on') || name === 'srcdoc') {
-        el.removeAttribute(attr.name);
-        continue;
-      }
-      if (URL_ATTRS.has(name) && isDangerousUri(attr.value)) {
-        el.removeAttribute(attr.name);
-      }
+    if (tag === 'style' && el.textContent) {
+      el.textContent = sanitizeEpubCss(el.textContent);
     }
+    if (tag === 'template' && 'content' in el && el.content instanceof DocumentFragment) {
+      sanitizeDomRoot(el.content);
+    }
+    sanitizeElementAttributes(el, tag);
   }
 }
 
@@ -108,11 +207,9 @@ export function sanitizeEpubMarkup(markup: string, mimeType: string): string {
   const parseError = doc.getElementsByTagName('parsererror').length > 0;
   if (parseError && parseType !== 'text/html') {
     doc = parser.parseFromString(markup, 'text/html');
-    sanitizeDomTree(doc);
-    return new XMLSerializer().serializeToString(doc);
   }
 
-  sanitizeDomTree(doc);
+  sanitizeDomRoot(doc);
   return new XMLSerializer().serializeToString(doc);
 }
 
@@ -120,10 +217,20 @@ function isTransformEvent(event: Event): event is CustomEvent<FoliateDataTransfo
   return 'detail' in event && typeof event.detail === 'object' && event.detail !== null;
 }
 
+async function decodeToText(data: string | Uint8Array | Blob): Promise<string> {
+  if (typeof data === 'string') {
+    return data;
+  }
+  if (data instanceof Blob) {
+    return data.text();
+  }
+  return new TextDecoder().decode(data);
+}
+
 export function attachEpubSanitizer(book: FoliateBook): void {
   const target = book.transformTarget;
   if (!target) {
-    return;
+    throw new Error('Unsupported eBook format: missing sanitizer transform hook.');
   }
 
   target.addEventListener('data', (event) => {
@@ -137,22 +244,23 @@ export function attachEpubSanitizer(book: FoliateBook): void {
 
     detail.data = Promise.all([Promise.resolve(rawData), Promise.resolve(rawType)]).then(
       async ([resolvedData, resolvedType]) => {
-        const mime = resolvedType.split(';')[0]?.trim().toLowerCase() ?? '';
-        if (mime.includes('javascript') || mime.includes('ecmascript')) {
+        const typeStr = typeof resolvedType === 'string' ? resolvedType : '';
+        const mime = typeStr.split(';')[0]?.trim().toLowerCase() ?? '';
+        if (
+          mime.includes('javascript') ||
+          mime.includes('ecmascript') ||
+          mime.includes('xslt') ||
+          mime.includes('xsl')
+        ) {
           return '';
         }
-        if (!MARKUP_MIME_TYPES.has(mime)) {
-          return resolvedData;
+        if (mime === 'text/css') {
+          return sanitizeEpubCss(await decodeToText(resolvedData));
         }
-        if (typeof resolvedData === 'string') {
-          return sanitizeEpubMarkup(resolvedData, mime);
+        if (MARKUP_MIME_TYPES.has(mime)) {
+          return sanitizeEpubMarkup(await decodeToText(resolvedData), mime);
         }
-        if (resolvedData instanceof Blob) {
-          const text = await resolvedData.text();
-          return sanitizeEpubMarkup(text, mime);
-        }
-        const text = new TextDecoder().decode(resolvedData);
-        return sanitizeEpubMarkup(text, mime);
+        return resolvedData;
       },
     );
   });

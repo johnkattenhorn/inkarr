@@ -1,3 +1,4 @@
+using System.IO.Compression;
 using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
@@ -102,7 +103,7 @@ internal sealed class ReaderEndpointsTests : IAsyncDisposable
         var epubDir = Path.Combine(_libraryDir, "Frank Herbert", "Dune");
         Directory.CreateDirectory(epubDir);
         var epubPath = Path.Combine(epubDir, "Dune.epub");
-        var epubBytes = "PK\u0003\u0004minimal-epub-payload-bytes"u8.ToArray();
+        var epubBytes = CreateMinimalEpubArchiveBytes();
         await File.WriteAllBytesAsync(epubPath, epubBytes);
 
         var pdfDir = Path.Combine(_libraryDir, "Isaac Asimov", "Foundation");
@@ -170,6 +171,19 @@ internal sealed class ReaderEndpointsTests : IAsyncDisposable
             var remaining = await db.ReadingProgress.AsNoTracking().CountAsync();
             await Assert.That(remaining).IsEqualTo(1);
         }
+    }
+
+    private static byte[] CreateMinimalEpubArchiveBytes()
+    {
+        using var ms = new MemoryStream();
+        using (var zip = new ZipArchive(ms, ZipArchiveMode.Create, leaveOpen: true))
+        {
+            var entry = zip.CreateEntry("META-INF/container.xml");
+            using var writer = new StreamWriter(entry.Open(), Encoding.UTF8);
+            writer.Write("<container/>");
+        }
+
+        return ms.ToArray();
     }
 
     private static object BuildProgressPayload(

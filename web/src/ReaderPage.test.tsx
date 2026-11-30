@@ -3,8 +3,14 @@ import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { http, HttpResponse } from 'msw';
 import { server } from './test/setup.ts';
-import { sanitizeEpubMarkup, isSafeExternalHref } from './reader/sanitizeEpub.ts';
 import {
+  attachEpubSanitizer,
+  isSafeExternalHref,
+  sanitizeEpubCss,
+  sanitizeEpubMarkup,
+} from './reader/sanitizeEpub.ts';
+import {
+  clearAllOfflineReaderData,
   getOfflineBookBlob,
   isBookSavedOffline,
   loadLocalProgress,
@@ -25,6 +31,7 @@ const mockReaderHandle: FoliateReaderHandle = {
     { label: 'Chapter 1: Arrakis', href: 'ch1.xhtml' },
     { label: 'Chapter 2: Muad’Dib', href: 'ch2.xhtml' },
   ],
+  bookTitle: 'Dune',
   next: vi.fn(() => Promise.resolve()),
   prev: vi.fn(() => Promise.resolve()),
   goTo: vi.fn(() => Promise.resolve()),
@@ -74,6 +81,10 @@ const sampleUser: UserSummary = {
 function installMemoryStorage() {
   const data = new Map<string, string>();
   vi.stubGlobal('localStorage', {
+    get length() {
+      return data.size;
+    },
+    key: (idx: number) => Array.from(data.keys())[idx] ?? null,
     getItem: (key: string) => data.get(key) ?? null,
     setItem: (key: string, value: string) => {
       data.set(key, value);
@@ -96,17 +107,21 @@ describe('EPUB sanitizer and offline storage helpers', () => {
     vi.unstubAllGlobals();
   });
 
-  it('strips scripts, iframes, event handlers, meta refresh, and javascript URLs from EPUB XHTML', () => {
+  it('strips scripts, XSLT PIs, custom XML ns hrefs, SMIL, beacons, and unsafe CSS from EPUBs', () => {
     const hostile = [
-      '<html xmlns="http://www.w3.org/1999/xhtml"><head>',
+      '<?xml-stylesheet type="text/xsl" href="evil.xsl"?>',
+      '<html xmlns="http://www.w3.org/1999/xhtml" xmlns:x="http://www.w3.org/1999/xlink"><head>',
       '<meta http-equiv="refresh" content="0;url=https://evil.example"/>',
+      '<style>@import url("https://evil.example/a.css"); body { background: url("https://evil.example/b.png"); }</style>',
       '<script>window.__pwned = true;</script>',
       '</head><body onload="alert(1)">',
       '<h1>Chapter 1</h1>',
-      '<p onclick="evil()">Safe paragraph</p>',
+      '<p onclick="evil()" style="background: url(/api/auth/oidc/start)">Safe paragraph</p>',
       '<a href="javascript:alert(2)">Bad link</a>',
       '<a href="https://example.com/notes">Good link</a>',
-      '<img src="cover.jpg" onerror="alert(3)"/>',
+      '<img src="https://attacker.example/beacon.png" onerror="alert(3)"/>',
+      '<img src="blob:https://inkarr.local/123" alt="internal"/>',
+      '<svg><a x:href="javascript:alert(4)"><animate attributeName="href" to="javascript:alert(5)"/></a><foreignObject><p>bad</p></foreignObject></svg>',
       '<iframe src="https://evil.example"></iframe>',
       '</body></html>',
     ].join('');
@@ -115,24 +130,37 @@ describe('EPUB sanitizer and offline storage helpers', () => {
     expect(clean).toContain('Chapter 1');
     expect(clean).toContain('Safe paragraph');
     expect(clean).toContain('https://example.com/notes');
+    expect(clean).toContain('blob:https://inkarr.local/123');
+    expect(clean).not.toContain('xml-stylesheet');
     expect(clean).not.toContain('<script');
     expect(clean).not.toContain('<iframe');
+    expect(clean).not.toContain('foreignObject');
+    expect(clean).not.toContain('<animate');
     expect(clean).not.toContain('onload');
     expect(clean).not.toContain('onclick');
     expect(clean).not.toContain('onerror');
     expect(clean).not.toContain('javascript:');
+    expect(clean).not.toContain('attacker.example');
+    expect(clean).not.toContain('/api/auth/oidc/start');
+    expect(clean).not.toContain('@import');
     expect(clean).not.toContain('refresh');
 
+    expect(
+      sanitizeEpubCss(
+        '@import "https://evil.test/x.css"; a { background: url(https://evil.test/p.png); }',
+      ),
+    ).not.toContain('evil.test');
+    expect(() => attachEpubSanitizer({})).toThrow();
     expect(isSafeExternalHref('https://example.com')).toBe(true);
     expect(isSafeExternalHref('javascript:alert(1)')).toBe(false);
     expect(isSafeExternalHref('data:text/html,hi')).toBe(false);
   });
 
-  it('persists reader preferences, local progress, and offline Cache Storage entries', async () => {
+  it('scopes local progress and offline cache per user and clears them on sign-out', async () => {
     saveReaderPrefs({ theme: 'sepia', fontSize: 120, lineHeight: 1.8 });
     expect(loadReaderPrefs()).toEqual({ theme: 'sepia', fontSize: 120, lineHeight: 1.8 });
 
-    saveLocalProgress({
+    saveLocalProgress('user-a', {
       bookKey: 'ol:OL2W',
       bookRef: 'ol:OL2W',
       title: 'Dune',
@@ -143,9 +171,11 @@ describe('EPUB sanitizer and offline storage helpers', () => {
       chapterLabel: 'Chapter 2',
       updatedAt: '2026-11-30T09:00:00Z',
     });
-    expect(loadLocalProgress('ol:OL2W')?.cfi).toBe('epubcfi(/6/4!/4/2)');
+    expect(loadLocalProgress('user-a', 'ol:OL2W')?.cfi).toBe('epubcfi(/6/4!/4/2)');
+    expect(loadLocalProgress('user-b', 'ol:OL2W')).toBeNull();
 
     const store = new Map<string, Response>();
+    let deletedCache = false;
     const fakeCache = {
       match: (key: string) => Promise.resolve(store.get(key)),
       put: (key: string, res: Response) => {
@@ -156,19 +186,24 @@ describe('EPUB sanitizer and offline storage helpers', () => {
     };
     vi.stubGlobal('caches', {
       open: () => Promise.resolve(fakeCache),
+      delete: () => {
+        deletedCache = true;
+        store.clear();
+        return Promise.resolve(true);
+      },
     });
 
-    try {
-      expect(await isBookSavedOffline('ol:OL2W')).toBe(false);
-      expect(await saveBookOffline('ol:OL2W', new Blob(['PK\u0003\u0004epub']))).toBe(true);
-      expect(await isBookSavedOffline('ol:OL2W')).toBe(true);
-      const cached = await getOfflineBookBlob('ol:OL2W');
-      expect(cached).not.toBeNull();
-      expect(await removeOfflineBook('ol:OL2W')).toBe(true);
-      expect(await isBookSavedOffline('ol:OL2W')).toBe(false);
-    } finally {
-      vi.unstubAllGlobals();
-    }
+    expect(await isBookSavedOffline('user-a', 'ol:OL2W')).toBe(false);
+    expect(await saveBookOffline('user-a', 'ol:OL2W', new Blob(['PK\u0003\u0004epub']))).toBe(true);
+    expect(await isBookSavedOffline('user-a', 'ol:OL2W')).toBe(true);
+    expect(await isBookSavedOffline('user-b', 'ol:OL2W')).toBe(false);
+    expect(await getOfflineBookBlob('user-a', 'ol:OL2W')).not.toBeNull();
+    expect(await getOfflineBookBlob('user-b', 'ol:OL2W')).toBeNull();
+
+    await clearAllOfflineReaderData();
+    expect(deletedCache).toBe(true);
+    expect(loadLocalProgress('user-a', 'ol:OL2W')).toBeNull();
+    expect(await removeOfflineBook('user-a', 'ol:OL2W')).toBe(false);
   });
 });
 
@@ -249,7 +284,7 @@ describe('ReaderPage controls and progress sync', () => {
       }),
     );
 
-    const { unmount } = renderWithQuery(<ReaderPage bookRef="ol:OL2W" />);
+    const { unmount } = renderWithQuery(<ReaderPage bookRef="ol:OL2W" userId={sampleUser.id} />);
 
     expect(await screen.findByText('Dune')).toBeInTheDocument();
 

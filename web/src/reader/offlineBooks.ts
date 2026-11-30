@@ -29,42 +29,50 @@ export const DEFAULT_READER_PREFS: ReaderPreferences = {
   lineHeight: 1.65,
 };
 
-function readerBookCacheKey(bookRef: string): string {
-  return `/api/reader/books/${encodeURIComponent(bookRef)}/file`;
+function readerBookCacheKey(userId: string, bookRef: string): string {
+  return `/offline-reader/${encodeURIComponent(userId)}/${encodeURIComponent(bookRef)}`;
+}
+
+function progressStorageKey(userId: string, bookKey: string): string {
+  return `${PROGRESS_PREFIX}${encodeURIComponent(userId)}:${bookKey}`;
 }
 
 export function supportsOfflineCache(): boolean {
   return typeof caches !== 'undefined' && typeof caches.open === 'function';
 }
 
-export async function isBookSavedOffline(bookRef: string): Promise<boolean> {
-  if (!supportsOfflineCache()) {
+export async function isBookSavedOffline(userId: string, bookRef: string): Promise<boolean> {
+  if (!supportsOfflineCache() || !userId) {
     return false;
   }
   try {
     const cache = await caches.open(OFFLINE_BOOKS_CACHE_NAME);
-    const match = await cache.match(readerBookCacheKey(bookRef));
+    const match = await cache.match(readerBookCacheKey(userId, bookRef));
     return Boolean(match);
   } catch {
     return false;
   }
 }
 
-export async function getOfflineBookBlob(bookRef: string): Promise<Blob | null> {
-  if (!supportsOfflineCache()) {
+export async function getOfflineBookBlob(userId: string, bookRef: string): Promise<Blob | null> {
+  if (!supportsOfflineCache() || !userId) {
     return null;
   }
   try {
     const cache = await caches.open(OFFLINE_BOOKS_CACHE_NAME);
-    const match = await cache.match(readerBookCacheKey(bookRef));
+    const match = await cache.match(readerBookCacheKey(userId, bookRef));
     return match ? await match.blob() : null;
   } catch {
     return null;
   }
 }
 
-export async function saveBookOffline(bookRef: string, blob: Blob): Promise<boolean> {
-  if (!supportsOfflineCache()) {
+export async function saveBookOffline(
+  userId: string,
+  bookRef: string,
+  blob: Blob,
+): Promise<boolean> {
+  if (!supportsOfflineCache() || !userId) {
     return false;
   }
   try {
@@ -75,22 +83,49 @@ export async function saveBookOffline(bookRef: string, blob: Blob): Promise<bool
         'Content-Type': blob.type || 'application/epub+zip',
       },
     });
-    await cache.put(readerBookCacheKey(bookRef), response);
+    await cache.put(readerBookCacheKey(userId, bookRef), response);
     return true;
   } catch {
     return false;
   }
 }
 
-export async function removeOfflineBook(bookRef: string): Promise<boolean> {
-  if (!supportsOfflineCache()) {
+export async function removeOfflineBook(userId: string, bookRef: string): Promise<boolean> {
+  if (!supportsOfflineCache() || !userId) {
     return false;
   }
   try {
     const cache = await caches.open(OFFLINE_BOOKS_CACHE_NAME);
-    return await cache.delete(readerBookCacheKey(bookRef));
+    return await cache.delete(readerBookCacheKey(userId, bookRef));
   } catch {
     return false;
+  }
+}
+
+export async function clearAllOfflineReaderData(): Promise<void> {
+  try {
+    if (typeof caches !== 'undefined' && typeof caches.delete === 'function') {
+      await caches.delete(OFFLINE_BOOKS_CACHE_NAME);
+    }
+  } catch {
+    // Ignore storage failures in restricted contexts.
+  }
+
+  try {
+    if (typeof localStorage !== 'undefined' && typeof localStorage.length === 'number') {
+      const toRemove: string[] = [];
+      for (let i = 0; i < localStorage.length; i++) {
+        const key = localStorage.key(i);
+        if (key?.startsWith(PROGRESS_PREFIX)) {
+          toRemove.push(key);
+        }
+      }
+      for (const key of toRemove) {
+        localStorage.removeItem(key);
+      }
+    }
+  } catch {
+    // Ignore storage failures in private browsing.
   }
 }
 
@@ -137,9 +172,12 @@ export function saveReaderPrefs(prefs: ReaderPreferences): void {
   }
 }
 
-export function loadLocalProgress(bookKey: string): LocalReadingProgress | null {
+export function loadLocalProgress(userId: string, bookKey: string): LocalReadingProgress | null {
+  if (!userId) {
+    return null;
+  }
   try {
-    const raw = localStorage.getItem(`${PROGRESS_PREFIX}${bookKey}`);
+    const raw = localStorage.getItem(progressStorageKey(userId, bookKey));
     if (!raw) {
       return null;
     }
@@ -172,9 +210,12 @@ export function loadLocalProgress(bookKey: string): LocalReadingProgress | null 
   }
 }
 
-export function saveLocalProgress(progress: LocalReadingProgress): void {
+export function saveLocalProgress(userId: string, progress: LocalReadingProgress): void {
+  if (!userId) {
+    return;
+  }
   try {
-    localStorage.setItem(`${PROGRESS_PREFIX}${progress.bookKey}`, JSON.stringify(progress));
+    localStorage.setItem(progressStorageKey(userId, progress.bookKey), JSON.stringify(progress));
   } catch {
     // Ignore storage quota or private-mode errors.
   }

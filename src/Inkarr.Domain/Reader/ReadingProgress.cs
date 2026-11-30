@@ -1,4 +1,5 @@
 using ErrorOr;
+using Inkarr.Domain.Books;
 using Inkarr.Domain.Settings;
 using Inkarr.Domain.Users;
 
@@ -78,7 +79,7 @@ public sealed class ReadingProgress
         DateTimeOffset now)
     {
         var cleanRef = NormalizeBookKey(bookRef);
-        if (cleanRef is null)
+        if (cleanRef is null || !Books.BookRef.TryFrom(cleanRef, out _))
         {
             return Error.Validation("reader.invalid_book_ref", "A valid book reference is required.");
         }
