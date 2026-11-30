@@ -85,6 +85,7 @@ describe('App', () => {
           sso: null,
         }),
       ),
+      http.get('*/api/reader/progress', () => HttpResponse.json({ items: [] })),
       http.get('*/api/catalog/discover', () =>
         HttpResponse.json({
           primaryProvider: 'Hardcover',
@@ -177,5 +178,37 @@ describe('App', () => {
     expect(screen.getByText('9780765326355')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'The Stormlight Archive' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Request eBook' })).toBeEnabled();
+  });
+});
+
+describe('App sign-out', () => {
+  it('transitions back to Sign in screen immediately when Sign out is clicked', async () => {
+    let signedIn = true;
+    server.use(
+      http.get('*/api/status', () =>
+        HttpResponse.json({
+          version: '0.1.0',
+          setupRequired: false,
+          requestCount: 0,
+          user: signedIn ? ownerUser : null,
+          sso: null,
+        }),
+      ),
+      http.get('*/api/reader/progress', () => HttpResponse.json({ items: [] })),
+      http.get('*/api/catalog/discover', () =>
+        HttpResponse.json({ primaryProvider: 'Hardcover', rows: [] }),
+      ),
+      http.post('*/api/auth/logout', () => {
+        signedIn = false;
+        return HttpResponse.json({ ok: true });
+      }),
+    );
+
+    renderApp();
+
+    const signOutBtn = await screen.findByRole('button', { name: 'Sign out' });
+    signOutBtn.click();
+
+    expect(await screen.findByText(/Sign in to Inkarr/)).toBeInTheDocument();
   });
 });

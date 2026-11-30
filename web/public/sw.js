@@ -1,4 +1,5 @@
-const CACHE_NAME = 'inkarr-shell-v2';
+const CACHE_NAME = 'inkarr-shell-v3';
+const PRESERVED_CACHES = new Set([CACHE_NAME, 'inkarr-offline-books-v1']);
 const SHELL_ASSETS = [
   '/',
   '/index.html',
@@ -21,7 +22,7 @@ self.addEventListener('activate', (event) => {
     caches
       .keys()
       .then((keys) =>
-        Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k))),
+        Promise.all(keys.filter((k) => !PRESERVED_CACHES.has(k)).map((k) => caches.delete(k))),
       )
       .then(() => self.clients.claim()),
   );
@@ -29,12 +30,14 @@ self.addEventListener('activate', (event) => {
 
 self.addEventListener('fetch', (event) => {
   const url = new URL(event.request.url);
+  const lowerPath = url.pathname.toLowerCase();
   if (
     event.request.method !== 'GET' ||
     url.origin !== self.location.origin ||
-    url.pathname.startsWith('/api/') ||
-    url.pathname === '/opds' ||
-    url.pathname.startsWith('/opds/')
+    lowerPath === '/api' ||
+    lowerPath.startsWith('/api/') ||
+    lowerPath === '/opds' ||
+    lowerPath.startsWith('/opds/')
   ) {
     return;
   }
@@ -51,6 +54,6 @@ self.addEventListener('fetch', (event) => {
         }
         return response;
       })
-      .catch(() => caches.match(event.request)),
+      .catch(() => caches.open(CACHE_NAME).then((cache) => cache.match(event.request))),
   );
 });

@@ -1,4 +1,5 @@
 using Inkarr.Domain.Follows;
+using Inkarr.Domain.Reader;
 using Inkarr.Domain.ReadingLists;
 using Inkarr.Domain.Requests;
 using Inkarr.Domain.Settings;
@@ -11,6 +12,7 @@ public sealed class InkarrDbContext(DbContextOptions<InkarrDbContext> options) :
 {
     public DbSet<User> Users => Set<User>();
     public DbSet<UserReaderProfile> ReaderProfiles => Set<UserReaderProfile>();
+    public DbSet<ReadingProgress> ReadingProgress => Set<ReadingProgress>();
     public DbSet<UserSession> Sessions => Set<UserSession>();
     public DbSet<InviteLink> Invites => Set<InviteLink>();
     public DbSet<OidcSettings> OidcSettings => Set<OidcSettings>();

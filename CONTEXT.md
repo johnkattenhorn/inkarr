@@ -13,3 +13,4 @@ Use these exact terms in code, APIs, UI copy, and documentation:
 - **Reading List**: Books synced from a user's external Want-to-Read source (Hardcover API or Goodreads CSV export).
 - **Reader Profile**: Per-user reading preferences (`PreferredFormat`), hashed show-once OPDS feed token, and device delivery settings managed on **My Reader**.
 - **OPDS Feed**: Authenticated OPDS 1.2 Atom XML catalog (`/opds`) served over HTTP Basic Auth for native tablet and mobile e-reader apps.
+- **Reading Progress**: Per-user EPUB reading position (`BookKey`, `Cfi`, `Fraction`, `ChapterLabel`, `UpdatedAt`) synced between the embedded PWA reader and SQLite to power **Continue Reading** across devices.

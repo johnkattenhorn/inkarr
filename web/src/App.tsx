@@ -1,6 +1,7 @@
-import { useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { fetchSystemStatus, logoutSession, type UserSummary } from './api/client.ts';
+import { clearAllOfflineReaderData } from './reader/offlineBooks.ts';
 import { BookDetailPage } from './pages/BookDetailPage.tsx';
 import { DiscoverPage } from './pages/DiscoverPage.tsx';
 import { FollowsPage } from './pages/FollowsPage.tsx';
@@ -15,6 +16,16 @@ import { SettingsPage } from './pages/SettingsPage.tsx';
 import { SetupPage } from './pages/SetupPage.tsx';
 import { UsersPage } from './pages/UsersPage.tsx';
 
+const LazyReaderPage = lazy(() => import('./pages/ReaderPage.tsx'));
+
+function safeDecodeUriComponent(raw: string): string {
+  try {
+    return decodeURIComponent(raw);
+  } catch {
+    return raw;
+  }
+}
+
 function readRoute(): string {
   return window.location.hash.replace(/^#/, '') || '/';
 }
@@ -25,7 +36,7 @@ function renderAuthenticatedView(route: string, user: UserSummary) {
 
   const bookMatch = /^\/book\/(.+)$/.exec(pathPart);
   if (bookMatch?.[1]) {
-    return <BookDetailPage bookRef={decodeURIComponent(bookMatch[1])} user={user} />;
+    return <BookDetailPage bookRef={safeDecodeUriComponent(bookMatch[1])} user={user} />;
   }
   if (pathPart === '/search') {
     return <SearchPage query={params.get('q') ?? ''} genre={params.get('genre') ?? ''} />;
@@ -54,8 +65,48 @@ function renderAuthenticatedView(route: string, user: UserSummary) {
   return <DiscoverPage />;
 }
 
+function getActiveNav(route: string): string {
+  if (route.startsWith('/requests')) return 'requests';
+  if (route.startsWith('/follows')) return 'follows';
+  if (route.startsWith('/reading-list')) return 'reading-list';
+  if (route.startsWith('/profile')) return 'profile';
+  if (route.startsWith('/users')) return 'users';
+  if (route.startsWith('/settings')) return 'settings';
+  if (route.startsWith('/search')) return 'search';
+  return 'discover';
+}
+
+function SidebarFooter({
+  user,
+  version,
+  onSignOut,
+}: {
+  readonly user: UserSummary;
+  readonly version: string;
+  readonly onSignOut: () => void;
+}) {
+  return (
+    <footer className="sidebar-footer">
+      <div className="user-chip">
+        <div>
+          <strong>{user.username}</strong>
+          <div className="muted small">{user.role}</div>
+        </div>
+        <button type="button" className="btn btn-ghost" onClick={onSignOut}>
+          Sign out
+        </button>
+      </div>
+      <span>v{version}</span>
+      <a href="https://github.com/BlugDeg/Spokarr" target="_blank" rel="noreferrer">
+        Inspired by Spokarr
+      </a>
+    </footer>
+  );
+}
+
 export function App() {
   const queryClient = useQueryClient();
+  const prevUserIdRef = useRef<string | null>(null);
   const [route, setRoute] = useState(readRoute);
   const [searchInput, setSearchInput] = useState('');
 
@@ -70,18 +121,29 @@ export function App() {
     queryFn: ({ signal }) => fetchSystemStatus(signal),
   });
 
+  const currentUserId = statusQuery.data?.ok ? (statusQuery.data.data.user?.id ?? null) : null;
+  useEffect(() => {
+    if (currentUserId === null) return;
+    if (prevUserIdRef.current !== null && prevUserIdRef.current !== currentUserId) {
+      queryClient.removeQueries({ predicate: (q) => q.queryKey[0] !== 'system' });
+    }
+    prevUserIdRef.current = currentUserId;
+  }, [currentUserId, queryClient]);
+
   const refreshStatus = () =>
     void queryClient.invalidateQueries({ queryKey: ['system', 'status'] });
 
   async function handleSignOut() {
     await logoutSession();
+    await clearAllOfflineReaderData();
+    queryClient.removeQueries({ predicate: (q) => q.queryKey[0] !== 'system' });
     try {
       sessionStorage.setItem('inkarr_signed_out', '1');
     } catch {
       // Ignore storage failures in private browsing.
     }
     window.location.hash = '#/';
-    refreshStatus();
+    await statusQuery.refetch();
   }
 
   function handleSearchSubmit(event: React.FormEvent<HTMLFormElement>) {
@@ -126,21 +188,24 @@ export function App() {
   }
 
   const user = status.user;
-  const activeNav = route.startsWith('/requests')
-    ? 'requests'
-    : route.startsWith('/follows')
-      ? 'follows'
-      : route.startsWith('/reading-list')
-        ? 'reading-list'
-        : route.startsWith('/profile')
-          ? 'profile'
-          : route.startsWith('/users')
-            ? 'users'
-            : route.startsWith('/settings')
-              ? 'settings'
-              : route.startsWith('/search')
-                ? 'search'
-                : 'discover';
+  const [routePath = '/'] = route.split('?');
+  const readMatch = /^\/read\/(.+)$/.exec(routePath);
+  if (readMatch?.[1]) {
+    const targetBookRef = safeDecodeUriComponent(readMatch[1]);
+    return (
+      <Suspense
+        fallback={
+          <div className="auth-layout">
+            <p className="muted">Loading Inkarr Reader…</p>
+          </div>
+        }
+      >
+        <LazyReaderPage bookRef={targetBookRef} userId={user.id} />
+      </Suspense>
+    );
+  }
+
+  const activeNav = getActiveNav(route);
 
   return (
     <div className="shell">
@@ -188,21 +253,11 @@ export function App() {
             </>
           )}
         </nav>
-        <footer className="sidebar-footer">
-          <div className="user-chip">
-            <div>
-              <strong>{user.username}</strong>
-              <div className="muted small">{user.role}</div>
-            </div>
-            <button type="button" className="btn btn-ghost" onClick={() => void handleSignOut()}>
-              Sign out
-            </button>
-          </div>
-          <span>v{status.version}</span>
-          <a href="https://github.com/BlugDeg/Spokarr" target="_blank" rel="noreferrer">
-            Inspired by Spokarr
-          </a>
-        </footer>
+        <SidebarFooter
+          user={user}
+          version={status.version}
+          onSignOut={() => void handleSignOut()}
+        />
       </aside>
 
       <main className="main">
