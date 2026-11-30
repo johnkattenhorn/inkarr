@@ -7,6 +7,7 @@ import { FollowsPage } from './pages/FollowsPage.tsx';
 import { InvitePage } from './pages/InvitePage.tsx';
 import { ListPage } from './pages/ListPage.tsx';
 import { LoginPage } from './pages/LoginPage.tsx';
+import { ProfilePage } from './pages/ProfilePage.tsx';
 import { ReadingListPage } from './pages/ReadingListPage.tsx';
 import { RequestsPage } from './pages/RequestsPage.tsx';
 import { SearchPage } from './pages/SearchPage.tsx';
@@ -40,6 +41,9 @@ function renderAuthenticatedView(route: string, user: UserSummary) {
   }
   if (pathPart.startsWith('/reading-list')) {
     return <ReadingListPage user={user} />;
+  }
+  if (pathPart.startsWith('/profile')) {
+    return <ProfilePage />;
   }
   if (pathPart.startsWith('/users') && user.isAdmin) {
     return <UsersPage />;
@@ -128,13 +132,15 @@ export function App() {
       ? 'follows'
       : route.startsWith('/reading-list')
         ? 'reading-list'
-        : route.startsWith('/users')
-          ? 'users'
-          : route.startsWith('/settings')
-            ? 'settings'
-            : route.startsWith('/search')
-              ? 'search'
-              : 'discover';
+        : route.startsWith('/profile')
+          ? 'profile'
+          : route.startsWith('/users')
+            ? 'users'
+            : route.startsWith('/settings')
+              ? 'settings'
+              : route.startsWith('/search')
+                ? 'search'
+                : 'discover';
 
   return (
     <div className="shell">
@@ -164,6 +170,9 @@ export function App() {
             className={activeNav === 'reading-list' ? 'nav-item active' : 'nav-item'}
           >
             Reading List
+          </a>
+          <a href="#/profile" className={activeNav === 'profile' ? 'nav-item active' : 'nav-item'}>
+            My Reader
           </a>
           {user.isAdmin && (
             <>

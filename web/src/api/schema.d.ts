@@ -534,6 +534,58 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/profile": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Returns the signed-in user's reader preferences and OPDS token status. */
+        get: operations["GetMyReaderProfile"];
+        /** Updates the signed-in user's reader preferences. */
+        put: operations["UpdateMyReaderProfile"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/profile/opds/rotate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Generates or rotates the signed-in user's OPDS feed token (returned once). */
+        post: operations["RotateOpdsToken"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/profile/opds": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Revokes the signed-in user's OPDS feed token immediately. */
+        delete: operations["RevokeOpdsToken"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/invites": {
         parameters: {
             query?: never;
@@ -1145,6 +1197,13 @@ export interface components {
             libraryId: string;
             libraryDirectory: string;
         };
+        GetMyReaderProfileResponse: {
+            username: string;
+            preferredFormat: components["schemas"]["EbookFormat"];
+            hasOpdsToken: boolean;
+            /** Format: date-time */
+            opdsTokenCreatedAt: null | string;
+        };
         GetNotificationSettingsResponse: {
             discordEnabled: boolean;
             hasDiscordWebhook: boolean;
@@ -1276,6 +1335,9 @@ export interface components {
         LogoutSessionResponse: {
             signedOut: boolean;
         };
+        ProfileEndpointsUpdateProfileBody: {
+            preferredFormat: components["schemas"]["EbookFormat"];
+        };
         ReadingListEndpointsImportGoodreadsBody: {
             csvContent: string;
             /** @default true */
@@ -1353,6 +1415,13 @@ export interface components {
         };
         RevokeInviteResponse: {
             revoked: boolean;
+        };
+        RevokeOpdsTokenResponse: {
+            profile: components["schemas"]["GetMyReaderProfileResponse"];
+        };
+        RotateOpdsTokenResponse: {
+            token: string;
+            profile: components["schemas"]["GetMyReaderProfileResponse"];
         };
         ScoredRelease: {
             releaseKey: string;
@@ -1544,6 +1613,9 @@ export interface components {
         };
         UpdateLibrarySettingsResponse: {
             settings: components["schemas"]["GetLibrarySettingsResponse"];
+        };
+        UpdateMyReaderProfileResponse: {
+            profile: components["schemas"]["GetMyReaderProfileResponse"];
         };
         UpdateNotificationSettingsRequest: {
             discordEnabled: boolean;
@@ -2384,6 +2456,90 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DeleteUserResponse"];
+                };
+            };
+        };
+    };
+    GetMyReaderProfile: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GetMyReaderProfileResponse"];
+                };
+            };
+        };
+    };
+    UpdateMyReaderProfile: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProfileEndpointsUpdateProfileBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UpdateMyReaderProfileResponse"];
+                };
+            };
+        };
+    };
+    RotateOpdsToken: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RotateOpdsTokenResponse"];
+                };
+            };
+        };
+    };
+    RevokeOpdsToken: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RevokeOpdsTokenResponse"];
                 };
             };
         };

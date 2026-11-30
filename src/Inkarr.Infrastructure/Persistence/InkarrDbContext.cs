@@ -10,6 +10,7 @@ namespace Inkarr.Infrastructure.Persistence;
 public sealed class InkarrDbContext(DbContextOptions<InkarrDbContext> options) : DbContext(options)
 {
     public DbSet<User> Users => Set<User>();
+    public DbSet<UserReaderProfile> ReaderProfiles => Set<UserReaderProfile>();
     public DbSet<UserSession> Sessions => Set<UserSession>();
     public DbSet<InviteLink> Invites => Set<InviteLink>();
     public DbSet<OidcSettings> OidcSettings => Set<OidcSettings>();
