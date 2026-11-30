@@ -1422,7 +1422,7 @@
         "tags": [
           "Settings"
         ],
-        "summary": "Returns eBook library adapter settings (BookLore, Audiobookshelf, LocalFolder).",
+        "summary": "Returns eBook library adapter settings (BookLore, Audiobookshelf, Kavita, Komga, CalibreWeb, LocalFolder).",
         "operationId": "GetLibrarySettings",
         "responses": {
           "200": {
@@ -2829,6 +2829,7 @@
           "provider",
           "serverAddress",
           "publicAddress",
+          "username",
           "hasApiKey",
           "libraryId",
           "libraryDirectory"
@@ -2842,6 +2843,9 @@
             "type": "string"
           },
           "publicAddress": {
+            "type": "string"
+          },
+          "username": {
             "type": "string"
           },
           "hasApiKey": {
@@ -4018,6 +4022,12 @@
           },
           "libraryId": {
             "type": "string"
+          },
+          "username": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -4433,6 +4443,12 @@
           },
           "libraryId": {
             "type": "string"
+          },
+          "username": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },

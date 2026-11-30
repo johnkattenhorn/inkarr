@@ -28,7 +28,7 @@ const ownerUser = {
   lastLoginAt: '2026-11-29T12:05:00Z',
 };
 
-describe('Library adapters — Kavita', () => {
+describe('Library adapters — Kavita, Komga, and Calibre-Web / CWA', () => {
   afterEach(() => {
     window.location.hash = '';
   });
@@ -40,6 +40,7 @@ describe('Library adapters — Kavita', () => {
           provider: 'LocalFolder',
           serverAddress: '',
           publicAddress: '',
+          username: '',
           hasApiKey: false,
           libraryId: '',
           libraryDirectory: '/ebooks',
@@ -66,6 +67,50 @@ describe('Library adapters — Kavita', () => {
     fireEvent.click(screen.getByRole('button', { name: /Test library/i }));
 
     expect(await screen.findByText(/Connected to Kavita\./i)).toBeInTheDocument();
+  });
+
+  it('shows Username field for Komga and Calibre-Web and tests Calibre-Web connection', async () => {
+    let testedPayload: unknown = null;
+    server.use(
+      http.get('*/api/settings/library', () =>
+        HttpResponse.json({
+          provider: 'LocalFolder',
+          serverAddress: '',
+          publicAddress: '',
+          username: '',
+          hasApiKey: false,
+          libraryId: '',
+          libraryDirectory: '/ebooks',
+        }),
+      ),
+      http.post('*/api/settings/library/test', async ({ request }) => {
+        testedPayload = await request.json();
+        return HttpResponse.json({
+          result: {
+            provider: 'CalibreWeb',
+            summary: 'Connected to Calibre-Web / CWA.',
+            itemCount: 4,
+          },
+        });
+      }),
+    );
+
+    renderWithQuery(<LibrarySettingsPanel />);
+
+    const select = await screen.findByLabelText(/Library provider/i);
+    fireEvent.change(select, { target: { value: 'Komga' } });
+    expect(screen.getByPlaceholderText('http://komga:25600')).toBeInTheDocument();
+    expect(screen.getByLabelText(/^Username/i)).toBeInTheDocument();
+
+    fireEvent.change(select, { target: { value: 'CalibreWeb' } });
+    fireEvent.change(screen.getByPlaceholderText('http://calibre-web-automated:8083'), {
+      target: { value: 'http://cwa:8083' },
+    });
+    fireEvent.change(screen.getByLabelText(/^Username/i), { target: { value: 'reader' } });
+    fireEvent.click(screen.getByRole('button', { name: /Test library/i }));
+
+    expect(await screen.findByText(/Connected to Calibre-Web \/ CWA\./i)).toBeInTheDocument();
+    expect(testedPayload).toMatchObject({ provider: 'CalibreWeb', username: 'reader' });
   });
 
   it('renders Read in Kavita deep link on available books', async () => {

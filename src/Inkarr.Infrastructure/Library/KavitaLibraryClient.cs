@@ -12,11 +12,14 @@ namespace Inkarr.Infrastructure.Library;
 
 public sealed class KavitaLibraryClient(
     IHttpClientFactory httpClientFactory,
-    IMemoryCache cache)
+    IMemoryCache cache) : ILibraryAdapter
 {
     public const string HttpClientName = "kavita";
     private const int KavitaBookLibraryType = 2;
     private const int KavitaLightNovelLibraryType = 4;
+
+    public string ProviderName => "Kavita";
+    public string SuccessSummary => "Connected to Kavita.";
 
     public async Task<ErrorOr<IReadOnlyList<LibraryItem>>> FetchItemsAsync(
         LibraryRuntimeConfig config,
@@ -37,7 +40,12 @@ public sealed class KavitaLibraryClient(
 
         var payload = string.IsNullOrEmpty(libraryId.Value)
             ? "{}"
-            : $$"""{"statements":[{"comparison":0,"field":19,"value":"{{libraryId.Value}}"}],"combination":0,"limitTo":0}""";
+            : JsonSerializer.Serialize(new
+            {
+                statements = new[] { new { comparison = 0, field = 19, value = libraryId.Value } },
+                combination = 0,
+                limitTo = 0,
+            });
 
         var response = await SendAuthenticatedAsync(
             baseUrl,

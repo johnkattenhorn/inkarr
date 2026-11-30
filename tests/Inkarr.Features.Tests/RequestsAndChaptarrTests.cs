@@ -143,9 +143,13 @@ internal sealed class RequestsAndChaptarrTests : IAsyncDisposable
             new DelugeDownloadClient(factory),
         ]);
         var library = new CompositeLibraryService(
-            new BookLoreLibraryClient(factory),
-            new AudiobookshelfLibraryClient(factory),
-            new KavitaLibraryClient(factory, _cache),
+            [
+                new BookLoreLibraryClient(factory),
+                new AudiobookshelfLibraryClient(factory),
+                new KavitaLibraryClient(factory, _cache),
+                new KomgaLibraryClient(factory),
+                new CalibreWebLibraryClient(factory),
+            ],
             _cache);
         return (catalog, chaptarr, indexers, downloadClients, library);
     }

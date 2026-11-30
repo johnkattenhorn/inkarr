@@ -16,7 +16,8 @@ public static class UpdateLibrarySettings
         string PublicAddress,
         string? ApiKey,
         bool ClearApiKey,
-        string LibraryId);
+        string LibraryId,
+        string? Username = null);
 
     public sealed record Response(GetLibrarySettings.Response Settings);
 
@@ -53,7 +54,8 @@ public static class UpdateLibrarySettings
                 request.PublicAddress,
                 protectedKey,
                 request.LibraryId,
-                now);
+                now,
+                request.Username ?? string.Empty);
             if (updated.IsError)
             {
                 return updated.Errors;
@@ -71,6 +73,7 @@ public static class UpdateLibrarySettings
                 settings.Provider,
                 settings.ServerAddress,
                 settings.PublicAddress,
+                settings.Username,
                 HasApiKey: !string.IsNullOrEmpty(settings.ApiKeyProtected),
                 settings.LibraryId,
                 pathOptions.LibraryDirectory));

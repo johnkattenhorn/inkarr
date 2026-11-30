@@ -44,8 +44,9 @@ internal static class SqliteSchemaUpgrader
             """,
             cancellationToken);
 
-        await EnsureColumnAsync(db, "RetryCount", """ALTER TABLE "requests" ADD COLUMN "RetryCount" INTEGER NOT NULL DEFAULT 0;""", cancellationToken);
-        await EnsureColumnAsync(db, "NextRetryAt", """ALTER TABLE "requests" ADD COLUMN "NextRetryAt" TEXT NULL;""", cancellationToken);
+        await EnsureColumnAsync(db, "requests", "RetryCount", """ALTER TABLE "requests" ADD COLUMN "RetryCount" INTEGER NOT NULL DEFAULT 0;""", cancellationToken);
+        await EnsureColumnAsync(db, "requests", "NextRetryAt", """ALTER TABLE "requests" ADD COLUMN "NextRetryAt" TEXT NULL;""", cancellationToken);
+        await EnsureColumnAsync(db, "library_settings", "Username", """ALTER TABLE "library_settings" ADD COLUMN "Username" TEXT NOT NULL DEFAULT '';""", cancellationToken);
         await EnsureMilestone5TablesAsync(db, cancellationToken);
         await EnsureSpokarrTableAsync(db, cancellationToken);
     }
@@ -124,6 +125,7 @@ internal static class SqliteSchemaUpgrader
 
     private static async Task EnsureColumnAsync(
         InkarrDbContext db,
+        string tableName,
         string columnName,
         string alterSql,
         CancellationToken cancellationToken)
@@ -135,7 +137,12 @@ internal static class SqliteSchemaUpgrader
         }
 
         await using var checkCmd = conn.CreateCommand();
-        checkCmd.CommandText = "SELECT COUNT(*) FROM pragma_table_info('requests') WHERE name = $name;";
+        checkCmd.CommandText = "SELECT COUNT(*) FROM pragma_table_info($table) WHERE name = $name;";
+        var tableParam = checkCmd.CreateParameter();
+        tableParam.ParameterName = "$table";
+        tableParam.Value = tableName;
+        checkCmd.Parameters.Add(tableParam);
+
         var param = checkCmd.CreateParameter();
         param.ParameterName = "$name";
         param.Value = columnName;

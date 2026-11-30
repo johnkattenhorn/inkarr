@@ -15,7 +15,8 @@ public static class TestLibraryConnection
         string ServerAddress,
         string PublicAddress,
         string? ApiKey,
-        string LibraryId);
+        string LibraryId,
+        string? Username = null);
 
     public sealed record Response(LibraryTestResult Result);
 
@@ -41,7 +42,14 @@ public static class TestLibraryConnection
             }
 
             var temp = LibrarySettings.CreateDefault(clock.GetUtcNow());
-            var updated = temp.Update(request.Provider, request.ServerAddress, request.PublicAddress, null, request.LibraryId, clock.GetUtcNow());
+            var updated = temp.Update(
+                request.Provider,
+                request.ServerAddress,
+                request.PublicAddress,
+                null,
+                request.LibraryId,
+                clock.GetUtcNow(),
+                request.Username ?? string.Empty);
             if (updated.IsError)
             {
                 return updated.Errors;

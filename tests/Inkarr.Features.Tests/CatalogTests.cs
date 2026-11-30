@@ -125,9 +125,13 @@ internal sealed class CatalogTests : IAsyncDisposable
     {
         var factory = new SingleHandlerHttpClientFactory(handler);
         return new CompositeLibraryService(
-            new BookLoreLibraryClient(factory),
-            new AudiobookshelfLibraryClient(factory),
-            new KavitaLibraryClient(factory, _cache),
+            [
+                new BookLoreLibraryClient(factory),
+                new AudiobookshelfLibraryClient(factory),
+                new KavitaLibraryClient(factory, _cache),
+                new KomgaLibraryClient(factory),
+                new CalibreWebLibraryClient(factory),
+            ],
             _cache);
     }
 

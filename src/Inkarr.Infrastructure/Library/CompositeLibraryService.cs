@@ -6,11 +6,10 @@ using Microsoft.Extensions.Caching.Memory;
 namespace Inkarr.Infrastructure.Library;
 
 public sealed class CompositeLibraryService(
-    BookLoreLibraryClient bookLore,
-    AudiobookshelfLibraryClient audiobookshelf,
-    KavitaLibraryClient kavita,
+    IEnumerable<ILibraryAdapter> adapters,
     IMemoryCache cache) : ILibraryService
 {
+    private readonly IReadOnlyList<ILibraryAdapter> _adapters = [.. adapters];
     private long _generation;
 
     public void InvalidateCache() => Interlocked.Increment(ref _generation);
@@ -27,26 +26,17 @@ public sealed class CompositeLibraryService(
 
         var key = string.Create(
             CultureInfo.InvariantCulture,
-            $"library:{Interlocked.Read(ref _generation)}:{provider}:{config.Settings.ServerAddress}:{config.Settings.LibraryId}:{config.LibraryDirectory}");
+            $"library:{Interlocked.Read(ref _generation)}:{provider}:{config.Settings.ServerAddress}:{config.Settings.Username}:{config.Settings.LibraryId}:{config.LibraryDirectory}");
         if (cache.TryGetValue(key, out IReadOnlyList<LibraryItem>? cached) && cached is not null)
         {
             return cached;
         }
 
         IReadOnlyList<LibraryItem> items;
-        if (string.Equals(provider, "BookLore", StringComparison.OrdinalIgnoreCase))
+        var adapter = FindAdapter(provider);
+        if (adapter is not null)
         {
-            var res = await bookLore.FetchItemsAsync(config, cancellationToken);
-            items = res.IsError ? [] : res.Value;
-        }
-        else if (string.Equals(provider, "Audiobookshelf", StringComparison.OrdinalIgnoreCase))
-        {
-            var res = await audiobookshelf.FetchItemsAsync(config, cancellationToken);
-            items = res.IsError ? [] : res.Value;
-        }
-        else if (string.Equals(provider, "Kavita", StringComparison.OrdinalIgnoreCase))
-        {
-            var res = await kavita.FetchItemsAsync(config, cancellationToken);
+            var res = await adapter.FetchItemsAsync(config, cancellationToken);
             items = res.IsError ? [] : res.Value;
         }
         else
@@ -68,28 +58,13 @@ public sealed class CompositeLibraryService(
             return new LibraryTestResult("None", "Library integration disabled.", 0);
         }
 
-        if (string.Equals(provider, "BookLore", StringComparison.OrdinalIgnoreCase))
+        var adapter = FindAdapter(provider);
+        if (adapter is not null)
         {
-            var res = await bookLore.FetchItemsAsync(config, cancellationToken);
+            var res = await adapter.FetchItemsAsync(config, cancellationToken);
             return res.IsError
                 ? res.Errors
-                : new LibraryTestResult("BookLore", "Connected to BookLore.", res.Value.Count);
-        }
-
-        if (string.Equals(provider, "Audiobookshelf", StringComparison.OrdinalIgnoreCase))
-        {
-            var res = await audiobookshelf.FetchItemsAsync(config, cancellationToken);
-            return res.IsError
-                ? res.Errors
-                : new LibraryTestResult("Audiobookshelf", "Connected to Audiobookshelf.", res.Value.Count);
-        }
-
-        if (string.Equals(provider, "Kavita", StringComparison.OrdinalIgnoreCase))
-        {
-            var res = await kavita.FetchItemsAsync(config, cancellationToken);
-            return res.IsError
-                ? res.Errors
-                : new LibraryTestResult("Kavita", "Connected to Kavita.", res.Value.Count);
+                : new LibraryTestResult(adapter.ProviderName, adapter.SuccessSummary, res.Value.Count);
         }
 
         if (!Directory.Exists(config.LibraryDirectory))
@@ -104,17 +79,10 @@ public sealed class CompositeLibraryService(
     public async Task TriggerScanAsync(LibraryRuntimeConfig config, CancellationToken cancellationToken)
     {
         InvalidateCache();
-        if (string.Equals(config.Settings.Provider, "BookLore", StringComparison.OrdinalIgnoreCase))
+        var adapter = FindAdapter(config.Settings.Provider);
+        if (adapter is not null)
         {
-            await bookLore.TriggerScanAsync(config, cancellationToken);
-        }
-        else if (string.Equals(config.Settings.Provider, "Audiobookshelf", StringComparison.OrdinalIgnoreCase))
-        {
-            await audiobookshelf.TriggerScanAsync(config, cancellationToken);
-        }
-        else if (string.Equals(config.Settings.Provider, "Kavita", StringComparison.OrdinalIgnoreCase))
-        {
-            await kavita.TriggerScanAsync(config, cancellationToken);
+            await adapter.TriggerScanAsync(config, cancellationToken);
         }
     }
 
@@ -172,4 +140,7 @@ public sealed class CompositeLibraryService(
             return authorLastNames.Any(last => itemAuthorWords.Contains(last, StringComparer.Ordinal));
         });
     }
+
+    private ILibraryAdapter? FindAdapter(string provider) =>
+        _adapters.FirstOrDefault(a => string.Equals(a.ProviderName, provider, StringComparison.OrdinalIgnoreCase));
 }
