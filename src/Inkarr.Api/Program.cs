@@ -84,8 +84,34 @@ builder.Services.AddOpenApi(static o =>
 var app = builder.Build();
 
 app.UseForwardedHeaders();
-app.UseSecurityHeaders(static policies => policies
-    .AddDefaultApiSecurityHeaders());
+app.UseWhen(
+    static ctx => ctx.Request.Path.StartsWithSegments("/api", StringComparison.OrdinalIgnoreCase),
+    static apiApp => apiApp.UseSecurityHeaders(static policies => policies
+        .AddDefaultApiSecurityHeaders()));
+app.UseWhen(
+    static ctx => !ctx.Request.Path.StartsWithSegments("/api", StringComparison.OrdinalIgnoreCase),
+    static webApp => webApp.UseSecurityHeaders(static policies => policies
+        .AddFrameOptionsDeny()
+        .AddContentTypeOptionsNoSniff()
+        .AddReferrerPolicyNoReferrer()
+        .AddCrossOriginOpenerPolicy(static coop => coop.SameOrigin())
+        .AddCrossOriginResourcePolicy(static corp => corp.SameSite())
+        .RemoveServerHeader()
+        .AddContentSecurityPolicy(static csp =>
+        {
+            csp.AddDefaultSrc().Self();
+            csp.AddScriptSrc().Self();
+            csp.AddStyleSrc().Self().UnsafeInline();
+            csp.AddImgSrc().Self().Data().From("https:");
+            csp.AddFontSrc().Self().Data();
+            csp.AddConnectSrc().Self();
+            csp.AddManifestSrc().Self();
+            csp.AddWorkerSrc().Self();
+            csp.AddObjectSrc().None();
+            csp.AddBaseUri().Self();
+            csp.AddFormAction().Self();
+            csp.AddFrameAncestors().None();
+        })));
 app.UseExceptionHandler();
 app.UseMiddleware<SessionAuthMiddleware>();
 

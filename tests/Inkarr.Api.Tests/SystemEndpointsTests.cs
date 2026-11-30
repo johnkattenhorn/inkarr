@@ -47,6 +47,24 @@ internal sealed class SystemEndpointsTests : IAsyncDisposable
         await Assert.That(body).IsNotNull();
         await Assert.That(body!.SetupRequired).IsTrue(); // asserted non-null immediately above
         await Assert.That(body.RequestCount).IsEqualTo(0);
+
+        var apiCsp = string.Join(" ", response.Headers.GetValues("Content-Security-Policy"));
+        await Assert.That(apiCsp).Contains("default-src 'none'");
+    }
+
+    [Test]
+    public async Task Non_api_routes_use_spa_csp_without_coep_blocking_external_covers()
+    {
+        using var client = _factory.CreateClient();
+
+        using var response = await client.GetAsync(new Uri("/health", UriKind.Relative));
+
+        await Assert.That(response.StatusCode).IsEqualTo(HttpStatusCode.OK);
+        var csp = string.Join(" ", response.Headers.GetValues("Content-Security-Policy"));
+        await Assert.That(csp).Contains("script-src 'self'");
+        await Assert.That(csp).Contains("img-src 'self' data: https:");
+        await Assert.That(csp).DoesNotContain("default-src 'none'");
+        await Assert.That(response.Headers.Contains("Cross-Origin-Embedder-Policy")).IsFalse();
     }
 
     public async ValueTask DisposeAsync()
