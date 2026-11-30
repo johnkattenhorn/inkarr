@@ -9,6 +9,7 @@ import {
   type EbookFormat,
   type UserSummary,
 } from '../api/client.ts';
+import { AudiobookCompanionCard } from '../components/AudiobookCompanionCard.tsx';
 
 const EBOOK_FORMATS: readonly EbookFormat[] = ['Epub', 'Kepub', 'Azw3', 'Mobi', 'Pdf', 'Any'];
 
@@ -283,6 +284,7 @@ export function BookDetailPage({ bookRef, user }: BookDetailPageProps) {
             </div>
 
             <BookActionBar book={book} user={user} />
+            <AudiobookCompanionCard bookRef={book.ref} />
           </div>
         </div>
       </section>

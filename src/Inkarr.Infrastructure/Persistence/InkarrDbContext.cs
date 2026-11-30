@@ -15,6 +15,7 @@ public sealed class InkarrDbContext(DbContextOptions<InkarrDbContext> options) :
     public DbSet<OidcSettings> OidcSettings => Set<OidcSettings>();
     public DbSet<CatalogSettings> CatalogSettings => Set<CatalogSettings>();
     public DbSet<ChaptarrSettings> ChaptarrSettings => Set<ChaptarrSettings>();
+    public DbSet<SpokarrSettings> SpokarrSettings => Set<SpokarrSettings>();
     public DbSet<LibrarySettings> LibrarySettings => Set<LibrarySettings>();
     public DbSet<IndexerSettings> IndexerSettings => Set<IndexerSettings>();
     public DbSet<DownloadClientSettings> DownloadClientSettings => Set<DownloadClientSettings>();

@@ -1,5 +1,6 @@
 using Inkarr.Infrastructure.Acquisition;
 using Inkarr.Infrastructure.Catalog;
+using Inkarr.Infrastructure.Companion;
 using Inkarr.Infrastructure.Downloads;
 using Inkarr.Infrastructure.Indexers;
 using Inkarr.Infrastructure.Library;
@@ -56,6 +57,7 @@ public static class InfrastructureServiceCollectionExtensions
         services.AddSingleton<GoogleBooksCatalogClient>();
         services.AddSingleton<ICatalogService, CompositeCatalogService>();
         services.AddSingleton<IChaptarrClient, ChaptarrClient>();
+        services.AddSingleton<ISpokarrCompanionClient, SpokarrCompanionClient>();
         services.AddSingleton<ProwlarrIndexerClient>();
         services.AddSingleton<NewznabIndexerClient>();
         services.AddSingleton<IIndexerService, CompositeIndexerService>();
@@ -76,6 +78,18 @@ public static class InfrastructureServiceCollectionExtensions
         services.AddHttpClient(OpenLibraryCatalogClient.HttpClientName, static c => c.Timeout = TimeSpan.FromSeconds(20));
         services.AddHttpClient(GoogleBooksCatalogClient.HttpClientName, static c => c.Timeout = TimeSpan.FromSeconds(20));
         services.AddHttpClient(ChaptarrClient.HttpClientName, static c => c.Timeout = TimeSpan.FromSeconds(45));
+        services.AddHttpClient(SpokarrCompanionClient.HttpClientName, static c => c.Timeout = TimeSpan.FromSeconds(15))
+            .ConfigurePrimaryHttpMessageHandler(static (handler, _) =>
+            {
+                if (handler is SocketsHttpHandler sockets)
+                {
+                    sockets.UseCookies = false;
+                }
+                else if (handler is HttpClientHandler legacy)
+                {
+                    legacy.UseCookies = false;
+                }
+            });
         services.AddHttpClient(ProwlarrIndexerClient.HttpClientName, static c => c.Timeout = TimeSpan.FromSeconds(30));
         services.AddHttpClient(NewznabIndexerClient.HttpClientName, static c => c.Timeout = TimeSpan.FromSeconds(30));
         services.AddHttpClient(SabnzbdDownloadClient.HttpClientName, static c => c.Timeout = TimeSpan.FromSeconds(20));

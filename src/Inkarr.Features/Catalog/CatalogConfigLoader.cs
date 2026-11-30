@@ -66,17 +66,38 @@ internal static class CatalogConfigLoader
         {
             reqLookup.TryGetValue(book.Ref, out var req);
             var owned = library.FindMatch(libItems, book.Title, book.Authors, book.Isbn13);
-            var badge = ResolveBadge(owned, req, libCfg.Settings.Provider, libraryPath.LibraryDirectory);
+            var fallbackLink = BuildFallbackLibraryLink(libCfg.Settings);
+            var badge = ResolveBadge(owned, req, libCfg.Settings.Provider, fallbackLink, libraryPath.LibraryDirectory);
             output.Add(CatalogBookDto.From(book, badge));
         }
 
         return output;
     }
 
+    private static string? BuildFallbackLibraryLink(LibrarySettings settings)
+    {
+        if (string.IsNullOrWhiteSpace(settings.PublicAddress))
+        {
+            return null;
+        }
+
+        var baseUrl = settings.PublicAddress.TrimEnd('/');
+        if (string.Equals(settings.Provider, "Audiobookshelf", StringComparison.OrdinalIgnoreCase)
+            && !string.IsNullOrWhiteSpace(settings.LibraryId))
+        {
+            return $"{baseUrl}/library/{Uri.EscapeDataString(settings.LibraryId)}";
+        }
+
+        return string.Equals(settings.Provider, "BookLore", StringComparison.OrdinalIgnoreCase)
+            ? baseUrl
+            : null;
+    }
+
     private static BookStatusBadge? ResolveBadge(
         LibraryItem? owned,
         BookRequest? req,
         string provider,
+        string? fallbackLink,
         string libraryDirectory)
     {
         var filePath = req?.ImportedFilePath ?? owned?.FilePath;
@@ -91,18 +112,19 @@ internal static class CatalogConfigLoader
                 "Available",
                 req?.Id,
                 Progress: 100,
-                owned.ReadLink ?? req?.LibraryLink,
+                owned.ReadLink ?? req?.LibraryLink ?? fallbackLink,
                 canDownload,
                 provider);
         }
 
         if (req is not null)
         {
+            var readLink = req.LibraryLink ?? (req.Status == RequestStatus.Available ? fallbackLink : null);
             return new BookStatusBadge(
                 req.Status.ToString(),
                 req.Id,
                 req.Progress,
-                req.LibraryLink,
+                readLink,
                 canDownload,
                 provider);
         }

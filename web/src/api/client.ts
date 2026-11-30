@@ -25,6 +25,8 @@ export type FollowDto = components['schemas']['FollowDto'];
 export type ReadingListEntryDto = components['schemas']['ReadingListEntryDto'];
 export type NotificationSettings = components['schemas']['GetNotificationSettingsResponse'];
 export type LogEntryDto = components['schemas']['LogEntryDto'];
+export type SpokarrSettings = components['schemas']['GetSpokarrSettingsResponse'];
+export type AudiobookStatus = components['schemas']['GetBookAudiobookStatusResponse'];
 
 export type ApiError = {
   readonly kind: 'network' | 'http';
@@ -316,5 +318,32 @@ export const fetchRecentLogs = (level: string | null, signal?: AbortSignal) =>
     apiClient.GET('/api/settings/logs', {
       params: { query: { level: level || undefined, limit: 200 } },
       signal,
+    }),
+  );
+
+export const fetchSpokarrSettings = (signal?: AbortSignal) =>
+  unwrap(() => apiClient.GET('/api/settings/spokarr', { signal }));
+
+export const updateSpokarrSettings = (
+  body: components['schemas']['UpdateSpokarrSettingsRequest'],
+) => unwrap(() => apiClient.PUT('/api/settings/spokarr', { body }));
+
+export const testSpokarrConnection = (
+  body: components['schemas']['TestSpokarrConnectionRequest'],
+) => unwrap(() => apiClient.POST('/api/settings/spokarr/test', { body }));
+
+export const fetchBookAudiobookStatus = (bookRef: string, signal?: AbortSignal) =>
+  unwrap(() =>
+    apiClient.GET('/api/catalog/books/{bookRef}/audiobook', {
+      params: { path: { bookRef } },
+      signal,
+    }),
+  );
+
+export const requestBookAudiobook = (bookRef: string, asin: string) =>
+  unwrap(() =>
+    apiClient.POST('/api/catalog/books/{bookRef}/audiobook/request', {
+      params: { path: { bookRef } },
+      body: { asin },
     }),
   );

@@ -47,7 +47,24 @@ internal static class SqliteSchemaUpgrader
         await EnsureColumnAsync(db, "RetryCount", """ALTER TABLE "requests" ADD COLUMN "RetryCount" INTEGER NOT NULL DEFAULT 0;""", cancellationToken);
         await EnsureColumnAsync(db, "NextRetryAt", """ALTER TABLE "requests" ADD COLUMN "NextRetryAt" TEXT NULL;""", cancellationToken);
         await EnsureMilestone5TablesAsync(db, cancellationToken);
+        await EnsureSpokarrTableAsync(db, cancellationToken);
     }
+
+    private static Task<int> EnsureSpokarrTableAsync(InkarrDbContext db, CancellationToken cancellationToken) =>
+        db.Database.ExecuteSqlRawAsync(
+            """
+            CREATE TABLE IF NOT EXISTS "spokarr_settings" (
+                "Id" INTEGER NOT NULL CONSTRAINT "PK_spokarr_settings" PRIMARY KEY AUTOINCREMENT,
+                "Enabled" INTEGER NOT NULL,
+                "ServerAddress" TEXT NOT NULL,
+                "PublicAddress" TEXT NOT NULL,
+                "Username" TEXT NOT NULL,
+                "PasswordProtected" TEXT NOT NULL,
+                "AllowMemberRequests" INTEGER NOT NULL,
+                "UpdatedAt" TEXT NOT NULL
+            );
+            """,
+            cancellationToken);
 
     private static async Task EnsureMilestone5TablesAsync(InkarrDbContext db, CancellationToken cancellationToken)
     {

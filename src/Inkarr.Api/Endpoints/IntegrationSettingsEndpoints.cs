@@ -83,6 +83,18 @@ internal static class IntegrationSettingsEndpoints
         group.MapGet("/logs", HandleGetLogsAsync)
             .WithName("GetRecentLogs")
             .WithSummary("Returns recent application logs with secrets redacted.");
+
+        group.MapGet("/spokarr", HandleGetSpokarrAsync)
+            .WithName("GetSpokarrSettings")
+            .WithSummary("Returns Spokarr audiobook companion settings with password masked.");
+
+        group.MapPut("/spokarr", HandleUpdateSpokarrAsync)
+            .WithName("UpdateSpokarrSettings")
+            .WithSummary("Updates Spokarr audiobook companion settings.");
+
+        group.MapPost("/spokarr/test", HandleTestSpokarrAsync)
+            .WithName("TestSpokarrConnection")
+            .WithSummary("Tests Spokarr connectivity and companion authentication.");
     }
 
     private static async Task<Results<Ok<GetChaptarrSettings.Response>, ProblemHttpResult>> HandleGetChaptarrAsync(
@@ -222,6 +234,32 @@ internal static class IntegrationSettingsEndpoints
         CancellationToken cancellationToken) =>
         (await handler.HandleAsync(new GetRecentLogs.Request(level, limit ?? 200), cancellationToken))
             .Match<Results<Ok<GetRecentLogs.Response>, ProblemHttpResult>>(
+                static ok => TypedResults.Ok(ok),
+                static errors => errors.ToProblem());
+
+    private static async Task<Results<Ok<GetSpokarrSettings.Response>, ProblemHttpResult>> HandleGetSpokarrAsync(
+        IHandler<GetSpokarrSettings.Request, GetSpokarrSettings.Response> handler,
+        CancellationToken cancellationToken) =>
+        (await handler.HandleAsync(new GetSpokarrSettings.Request(), cancellationToken))
+            .Match<Results<Ok<GetSpokarrSettings.Response>, ProblemHttpResult>>(
+                static ok => TypedResults.Ok(ok),
+                static errors => errors.ToProblem());
+
+    private static async Task<Results<Ok<UpdateSpokarrSettings.Response>, ProblemHttpResult>> HandleUpdateSpokarrAsync(
+        UpdateSpokarrSettings.Request body,
+        IHandler<UpdateSpokarrSettings.Request, UpdateSpokarrSettings.Response> handler,
+        CancellationToken cancellationToken) =>
+        (await handler.HandleAsync(body, cancellationToken))
+            .Match<Results<Ok<UpdateSpokarrSettings.Response>, ProblemHttpResult>>(
+                static ok => TypedResults.Ok(ok),
+                static errors => errors.ToProblem());
+
+    private static async Task<Results<Ok<TestSpokarrConnection.Response>, ProblemHttpResult>> HandleTestSpokarrAsync(
+        TestSpokarrConnection.Request body,
+        IHandler<TestSpokarrConnection.Request, TestSpokarrConnection.Response> handler,
+        CancellationToken cancellationToken) =>
+        (await handler.HandleAsync(body, cancellationToken))
+            .Match<Results<Ok<TestSpokarrConnection.Response>, ProblemHttpResult>>(
                 static ok => TypedResults.Ok(ok),
                 static errors => errors.ToProblem());
 }

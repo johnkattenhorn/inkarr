@@ -758,3 +758,11 @@ body {
   line-height: 1.45;
   word-break: break-word;
 }
+
+.audiobook-card {
+  margin-top: 8px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: rgba(15, 17, 23, 0.72);
+  border: 1px solid var(--border);
+}

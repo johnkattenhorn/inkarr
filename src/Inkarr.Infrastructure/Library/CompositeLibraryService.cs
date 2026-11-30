@@ -136,14 +136,18 @@ public sealed class CompositeLibraryService(
 
         return items.FirstOrDefault(i =>
         {
-            if (!string.Equals(ReleaseScorer.Normalize(i.Title), wantTitle, StringComparison.Ordinal))
+            var itemTitle = ReleaseScorer.Normalize(i.Title);
+            var titleMatches = string.Equals(itemTitle, wantTitle, StringComparison.Ordinal)
+                || itemTitle.StartsWith(wantTitle + " ", StringComparison.Ordinal)
+                || wantTitle.StartsWith(itemTitle + " ", StringComparison.Ordinal);
+            if (!titleMatches)
             {
                 return false;
             }
 
             if (authorLastNames.Length == 0 || string.IsNullOrWhiteSpace(i.Author))
             {
-                return true;
+                return string.Equals(itemTitle, wantTitle, StringComparison.Ordinal);
             }
 
             var itemAuthorWords = ReleaseScorer.Normalize(i.Author).Split(' ', StringSplitOptions.RemoveEmptyEntries);

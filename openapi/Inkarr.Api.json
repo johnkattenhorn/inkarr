@@ -303,6 +303,78 @@
         }
       }
     },
+    "/api/catalog/books/{bookRef}/audiobook": {
+      "get": {
+        "tags": [
+          "Catalog"
+        ],
+        "summary": "Checks companion Spokarr for audiobook availability and request status.",
+        "operationId": "GetBookAudiobookStatus",
+        "parameters": [
+          {
+            "name": "bookRef",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GetBookAudiobookStatusResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/catalog/books/{bookRef}/audiobook/request": {
+      "post": {
+        "tags": [
+          "Catalog"
+        ],
+        "summary": "Submits an audiobook request to companion Spokarr for a matched ASIN.",
+        "operationId": "RequestBookAudiobook",
+        "parameters": [
+          {
+            "name": "bookRef",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CatalogEndpointsRequestAudiobookBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RequestBookAudiobookResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/requests": {
       "get": {
         "tags": [
@@ -1706,6 +1778,87 @@
           }
         }
       }
+    },
+    "/api/settings/spokarr": {
+      "get": {
+        "tags": [
+          "Settings"
+        ],
+        "summary": "Returns Spokarr audiobook companion settings with password masked.",
+        "operationId": "GetSpokarrSettings",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GetSpokarrSettingsResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Settings"
+        ],
+        "summary": "Updates Spokarr audiobook companion settings.",
+        "operationId": "UpdateSpokarrSettings",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateSpokarrSettingsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UpdateSpokarrSettingsResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/settings/spokarr/test": {
+      "post": {
+        "tags": [
+          "Settings"
+        ],
+        "summary": "Tests Spokarr connectivity and companion authentication.",
+        "operationId": "TestSpokarrConnection",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TestSpokarrConnectionRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TestSpokarrConnectionResponse"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -1950,6 +2103,17 @@
                 "$ref": "#/components/schemas/BookStatusBadge"
               }
             ]
+          }
+        }
+      },
+      "CatalogEndpointsRequestAudiobookBody": {
+        "required": [
+          "asin"
+        ],
+        "type": "object",
+        "properties": {
+          "asin": {
+            "type": "string"
           }
         }
       },
@@ -2305,6 +2469,117 @@
       "FollowId": {
         "type": "string",
         "format": "uuid"
+      },
+      "GetBookAudiobookStatusAudiobookMatchDto": {
+        "required": [
+          "asin",
+          "title",
+          "authors",
+          "narrators",
+          "runtimeMinutes",
+          "abridged",
+          "coverImage",
+          "progress",
+          "spokarrLink",
+          "listenLink"
+        ],
+        "type": "object",
+        "properties": {
+          "asin": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "authors": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "narrators": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "runtimeMinutes": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "abridged": {
+            "type": "boolean"
+          },
+          "coverImage": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "progress": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "spokarrLink": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "listenLink": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "GetBookAudiobookStatusResponse": {
+        "required": [
+          "enabled",
+          "state",
+          "canRequest",
+          "match",
+          "searchLink",
+          "errorMessage"
+        ],
+        "type": "object",
+        "properties": {
+          "enabled": {
+            "type": "boolean"
+          },
+          "state": {
+            "type": "string"
+          },
+          "canRequest": {
+            "type": "boolean"
+          },
+          "match": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/GetBookAudiobookStatusAudiobookMatchDto"
+              }
+            ]
+          },
+          "searchLink": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "errorMessage": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
       },
       "GetBookDetailResponse": {
         "required": [
@@ -2673,6 +2948,37 @@
             "items": {
               "$ref": "#/components/schemas/LogEntryDto"
             }
+          }
+        }
+      },
+      "GetSpokarrSettingsResponse": {
+        "required": [
+          "enabled",
+          "serverAddress",
+          "publicAddress",
+          "username",
+          "hasPassword",
+          "allowMemberRequests"
+        ],
+        "type": "object",
+        "properties": {
+          "enabled": {
+            "type": "boolean"
+          },
+          "serverAddress": {
+            "type": "string"
+          },
+          "publicAddress": {
+            "type": "string"
+          },
+          "username": {
+            "type": "string"
+          },
+          "hasPassword": {
+            "type": "boolean"
+          },
+          "allowMemberRequests": {
+            "type": "boolean"
           }
         }
       },
@@ -3151,6 +3457,32 @@
         "type": "string",
         "format": "uuid"
       },
+      "RequestBookAudiobookResponse": {
+        "required": [
+          "requestId",
+          "asin",
+          "status",
+          "spokarrLink"
+        ],
+        "type": "object",
+        "properties": {
+          "requestId": {
+            "type": "string"
+          },
+          "asin": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "spokarrLink": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
       "RequestDto": {
         "required": [
           "id",
@@ -3491,6 +3823,25 @@
           }
         }
       },
+      "SpokarrTestResult": {
+        "required": [
+          "version",
+          "authenticatedUsername",
+          "role"
+        ],
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "string"
+          },
+          "authenticatedUsername": {
+            "type": "string"
+          },
+          "role": {
+            "type": "string"
+          }
+        }
+      },
       "SyncHardcoverWantToReadResponse": {
         "required": [
           "importedCount",
@@ -3744,6 +4095,43 @@
         "properties": {
           "discoveredIssuer": {
             "type": "string"
+          }
+        }
+      },
+      "TestSpokarrConnectionRequest": {
+        "required": [
+          "serverAddress",
+          "publicAddress",
+          "username",
+          "password"
+        ],
+        "type": "object",
+        "properties": {
+          "serverAddress": {
+            "type": "string"
+          },
+          "publicAddress": {
+            "type": "string"
+          },
+          "username": {
+            "type": "string"
+          },
+          "password": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "TestSpokarrConnectionResponse": {
+        "required": [
+          "result"
+        ],
+        "type": "object",
+        "properties": {
+          "result": {
+            "$ref": "#/components/schemas/SpokarrTestResult"
           }
         }
       },
@@ -4181,6 +4569,55 @@
         "properties": {
           "settings": {
             "$ref": "#/components/schemas/GetOidcSettingsResponse"
+          }
+        }
+      },
+      "UpdateSpokarrSettingsRequest": {
+        "required": [
+          "enabled",
+          "serverAddress",
+          "publicAddress",
+          "username",
+          "password",
+          "clearPassword",
+          "allowMemberRequests"
+        ],
+        "type": "object",
+        "properties": {
+          "enabled": {
+            "type": "boolean"
+          },
+          "serverAddress": {
+            "type": "string"
+          },
+          "publicAddress": {
+            "type": "string"
+          },
+          "username": {
+            "type": "string"
+          },
+          "password": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "clearPassword": {
+            "type": "boolean"
+          },
+          "allowMemberRequests": {
+            "type": "boolean"
+          }
+        }
+      },
+      "UpdateSpokarrSettingsResponse": {
+        "required": [
+          "settings"
+        ],
+        "type": "object",
+        "properties": {
+          "settings": {
+            "$ref": "#/components/schemas/GetSpokarrSettingsResponse"
           }
         }
       },

@@ -13,6 +13,7 @@ import { IndexersSettingsPanel } from './IndexersSettingsPanel.tsx';
 import { LibrarySettingsPanel } from './LibrarySettingsPanel.tsx';
 import { LogViewerPanel } from './LogViewerPanel.tsx';
 import { NotificationsSettingsPanel } from './NotificationsSettingsPanel.tsx';
+import { SpokarrSettingsPanel } from './SpokarrSettingsPanel.tsx';
 
 type OidcFormProps = {
   readonly initial: OidcSettings;
@@ -182,6 +183,7 @@ export function SettingsPage() {
       <IndexersSettingsPanel />
       <DownloadClientsSettingsPanel />
       <LibrarySettingsPanel />
+      <SpokarrSettingsPanel />
       <CatalogSettingsPanel />
       <NotificationsSettingsPanel />
       <section className="card stack">

@@ -9,6 +9,8 @@ namespace Inkarr.Api.Endpoints;
 
 internal static class CatalogEndpoints
 {
+    internal sealed record RequestAudiobookBody(string Asin);
+
     public static IEndpointRouteBuilder MapCatalogEndpoints(this IEndpointRouteBuilder app)
     {
         var group = app.MapGroup("/api/catalog")
@@ -30,6 +32,14 @@ internal static class CatalogEndpoints
         group.MapGet("/books/{bookRef}", HandleGetBookAsync)
             .WithName("GetBookDetail")
             .WithSummary("Returns full details for a single catalog book.");
+
+        group.MapGet("/books/{bookRef}/audiobook", HandleGetBookAudiobookAsync)
+            .WithName("GetBookAudiobookStatus")
+            .WithSummary("Checks companion Spokarr for audiobook availability and request status.");
+
+        group.MapPost("/books/{bookRef}/audiobook/request", HandleRequestBookAudiobookAsync)
+            .WithName("RequestBookAudiobook")
+            .WithSummary("Submits an audiobook request to companion Spokarr for a matched ASIN.");
 
         return app;
     }
@@ -76,6 +86,53 @@ internal static class CatalogEndpoints
 
         return (await handler.HandleAsync(new GetBookDetail.Request(parsed), cancellationToken))
             .Match<Results<Ok<GetBookDetail.Response>, ProblemHttpResult>>(
+                static ok => TypedResults.Ok(ok),
+                static errors => errors.ToProblem());
+    }
+
+    private static async Task<Results<Ok<GetBookAudiobookStatus.Response>, ProblemHttpResult>> HandleGetBookAudiobookAsync(
+        string bookRef,
+        HttpContext httpContext,
+        IHandler<GetBookAudiobookStatus.Request, GetBookAudiobookStatus.Response> handler,
+        CancellationToken cancellationToken)
+    {
+        var actor = SessionCookieHelper.GetCurrentUser(httpContext);
+        if (actor is null)
+        {
+            return TypedResults.Problem("Unauthorized.", statusCode: StatusCodes.Status401Unauthorized);
+        }
+
+        if (!BookRef.TryFrom(bookRef, out var parsed))
+        {
+            return TypedResults.Problem("Invalid book reference.", statusCode: StatusCodes.Status400BadRequest);
+        }
+
+        return (await handler.HandleAsync(new GetBookAudiobookStatus.Request(actor, parsed), cancellationToken))
+            .Match<Results<Ok<GetBookAudiobookStatus.Response>, ProblemHttpResult>>(
+                static ok => TypedResults.Ok(ok),
+                static errors => errors.ToProblem());
+    }
+
+    private static async Task<Results<Ok<RequestBookAudiobook.Response>, ProblemHttpResult>> HandleRequestBookAudiobookAsync(
+        string bookRef,
+        RequestAudiobookBody body,
+        HttpContext httpContext,
+        IHandler<RequestBookAudiobook.Request, RequestBookAudiobook.Response> handler,
+        CancellationToken cancellationToken)
+    {
+        var actor = SessionCookieHelper.GetCurrentUser(httpContext);
+        if (actor is null)
+        {
+            return TypedResults.Problem("Unauthorized.", statusCode: StatusCodes.Status401Unauthorized);
+        }
+
+        if (!BookRef.TryFrom(bookRef, out var parsed))
+        {
+            return TypedResults.Problem("Invalid book reference.", statusCode: StatusCodes.Status400BadRequest);
+        }
+
+        return (await handler.HandleAsync(new RequestBookAudiobook.Request(actor, parsed, body.Asin), cancellationToken))
+            .Match<Results<Ok<RequestBookAudiobook.Response>, ProblemHttpResult>>(
                 static ok => TypedResults.Ok(ok),
                 static errors => errors.ToProblem());
     }
