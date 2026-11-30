@@ -127,6 +127,7 @@ internal sealed class CatalogTests : IAsyncDisposable
         return new CompositeLibraryService(
             new BookLoreLibraryClient(factory),
             new AudiobookshelfLibraryClient(factory),
+            new KavitaLibraryClient(factory, _cache),
             _cache);
     }
 

@@ -145,6 +145,7 @@ internal sealed class RequestsAndChaptarrTests : IAsyncDisposable
         var library = new CompositeLibraryService(
             new BookLoreLibraryClient(factory),
             new AudiobookshelfLibraryClient(factory),
+            new KavitaLibraryClient(factory, _cache),
             _cache);
         return (catalog, chaptarr, indexers, downloadClients, library);
     }
