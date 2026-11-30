@@ -33,6 +33,10 @@ internal static class CatalogEndpoints
             .WithName("GetBookDetail")
             .WithSummary("Returns full details for a single catalog book.");
 
+        group.MapGet("/books/{bookRef}/download", HandleDownloadBookAsync)
+            .WithName("DownloadCatalogBook")
+            .WithSummary("Downloads the local eBook file for any available library book.");
+
         group.MapGet("/books/{bookRef}/audiobook", HandleGetBookAudiobookAsync)
             .WithName("GetBookAudiobookStatus")
             .WithSummary("Checks companion Spokarr for audiobook availability and request status.");
@@ -87,6 +91,22 @@ internal static class CatalogEndpoints
         return (await handler.HandleAsync(new GetBookDetail.Request(parsed), cancellationToken))
             .Match<Results<Ok<GetBookDetail.Response>, ProblemHttpResult>>(
                 static ok => TypedResults.Ok(ok),
+                static errors => errors.ToProblem());
+    }
+
+    private static async Task<Results<PhysicalFileHttpResult, ProblemHttpResult>> HandleDownloadBookAsync(
+        string bookRef,
+        IHandler<GetBookDownloadFile.Request, GetBookDownloadFile.Response> handler,
+        CancellationToken cancellationToken)
+    {
+        if (!BookRef.TryFrom(bookRef, out var parsed))
+        {
+            return TypedResults.Problem("Invalid book reference.", statusCode: StatusCodes.Status400BadRequest);
+        }
+
+        return (await handler.HandleAsync(new GetBookDownloadFile.Request(parsed), cancellationToken))
+            .Match<Results<PhysicalFileHttpResult, ProblemHttpResult>>(
+                static file => TypedResults.PhysicalFile(file.FullPath, file.ContentType, file.FileName, enableRangeProcessing: true),
                 static errors => errors.ToProblem());
     }
 

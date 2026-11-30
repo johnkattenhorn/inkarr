@@ -10,6 +10,7 @@ import {
   type UserSummary,
 } from '../api/client.ts';
 import { AudiobookCompanionCard } from '../components/AudiobookCompanionCard.tsx';
+import { shareOrDownloadEbook, supportsFileShare } from '../reader/shareBook.ts';
 
 const EBOOK_FORMATS: readonly EbookFormat[] = ['Epub', 'Kepub', 'Azw3', 'Mobi', 'Pdf', 'Any'];
 
@@ -20,6 +21,74 @@ function parseFormat(value: string): EbookFormat {
     }
   }
   return 'Epub';
+}
+
+type AvailableBookActionsProps = {
+  readonly book: CatalogBook;
+  readonly busy: boolean;
+  readonly onFeedback: (feedback: { kind: 'ok' | 'err'; text: string } | null) => void;
+};
+
+function AvailableBookActions({ book, busy, onFeedback }: AvailableBookActionsProps) {
+  const [sharing, setSharing] = useState(false);
+  const status = book.status;
+  if (status?.state !== 'Available') {
+    return null;
+  }
+
+  const downloadUrl = `/api/catalog/books/${encodeURIComponent(book.ref)}/download`;
+  const downloadLabel = status.downloadFormat
+    ? `Download ${status.downloadFormat}`
+    : 'Download eBook';
+  const showShareButton = supportsFileShare();
+
+  async function handleShareToReader() {
+    setSharing(true);
+    onFeedback(null);
+    try {
+      const outcome = await shareOrDownloadEbook(downloadUrl, book.title, status?.downloadFormat);
+      if (outcome === 'downloaded') {
+        onFeedback({ kind: 'ok', text: 'Downloaded eBook file.' });
+      }
+    } catch (err) {
+      onFeedback({
+        kind: 'err',
+        text: err instanceof Error ? err.message : 'Could not open eBook in reader app.',
+      });
+    } finally {
+      setSharing(false);
+    }
+  }
+
+  return (
+    <>
+      {status.readLink && (
+        <a href={status.readLink} target="_blank" rel="noreferrer" className="btn btn-primary">
+          Read in {status.libraryProvider ?? 'Library'}
+        </a>
+      )}
+      {status.canDownload && (
+        <>
+          {showShareButton && (
+            <button
+              type="button"
+              className={status.readLink ? 'btn btn-ghost' : 'btn btn-primary'}
+              disabled={busy || sharing}
+              onClick={() => void handleShareToReader()}
+            >
+              {sharing ? 'Preparing eBook…' : 'Open in Reader App'}
+            </button>
+          )}
+          <a
+            href={downloadUrl}
+            className={status.readLink || showShareButton ? 'btn btn-ghost' : 'btn btn-primary'}
+          >
+            {downloadLabel}
+          </a>
+        </>
+      )}
+    </>
+  );
 }
 
 type BookActionBarProps = {
@@ -109,28 +178,7 @@ function BookActionBar({ book, user }: BookActionBarProps) {
       )}
 
       <div className="row-actions">
-        {status?.state === 'Available' && (
-          <>
-            {status.readLink && (
-              <a
-                href={status.readLink}
-                target="_blank"
-                rel="noreferrer"
-                className="btn btn-primary"
-              >
-                Read in {status.libraryProvider ?? 'Library'}
-              </a>
-            )}
-            {status.canDownload && reqId && (
-              <a
-                href={`/api/requests/${encodeURIComponent(reqId)}/download`}
-                className="btn btn-ghost"
-              >
-                Download eBook
-              </a>
-            )}
-          </>
-        )}
+        <AvailableBookActions book={book} busy={busy} onFeedback={setFeedback} />
 
         {status?.state === 'Pending' && (
           <>

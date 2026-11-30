@@ -303,6 +303,30 @@
         }
       }
     },
+    "/api/catalog/books/{bookRef}/download": {
+      "get": {
+        "tags": [
+          "Catalog"
+        ],
+        "summary": "Downloads the local eBook file for any available library book.",
+        "operationId": "DownloadCatalogBook",
+        "parameters": [
+          {
+            "name": "bookRef",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
     "/api/catalog/books/{bookRef}/audiobook": {
       "get": {
         "tags": [
@@ -1959,6 +1983,12 @@
             "type": "boolean"
           },
           "libraryProvider": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "downloadFormat": {
             "type": [
               "null",
               "string"

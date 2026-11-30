@@ -256,7 +256,7 @@ internal static class RequestEndpoints
 
         return (await handler.HandleAsync(new GetRequestDownloadFile.Request(requestId), cancellationToken))
             .Match<Results<PhysicalFileHttpResult, ProblemHttpResult>>(
-                static file => TypedResults.PhysicalFile(file.FullPath, file.ContentType, file.FileName),
+                static file => TypedResults.PhysicalFile(file.FullPath, file.ContentType, file.FileName, enableRangeProcessing: true),
                 static errors => errors.ToProblem());
     }
 }

@@ -174,6 +174,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/catalog/books/{bookRef}/download": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Downloads the local eBook file for any available library book. */
+        get: operations["DownloadCatalogBook"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/catalog/books/{bookRef}/audiobook": {
         parameters: {
             query?: never;
@@ -910,6 +927,7 @@ export interface components {
             readLink: null | string;
             canDownload: boolean;
             libraryProvider: null | string;
+            downloadFormat?: null | string;
         };
         CatalogBookDto: {
             ref: components["schemas"]["BookRef"];
@@ -1823,6 +1841,26 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["GetBookDetailResponse"];
                 };
+            };
+        };
+    };
+    DownloadCatalogBook: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                bookRef: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

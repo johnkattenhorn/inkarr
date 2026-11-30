@@ -1,7 +1,7 @@
 using Inkarr.Domain.Books;
-using Inkarr.Domain.Files;
 using Inkarr.Domain.Requests;
 using Inkarr.Domain.Settings;
+using Inkarr.Features.Library;
 using Inkarr.Features.Requests;
 using Inkarr.Infrastructure.Catalog;
 using Inkarr.Infrastructure.Library;
@@ -61,13 +61,31 @@ internal static class CatalogConfigLoader
             .GroupBy(static r => r.BookRef)
             .ToDictionary(static g => g.Key, static g => g.First());
 
+        var localItemsCache = string.Equals(libCfg.Settings.Provider, "LocalFolder", StringComparison.OrdinalIgnoreCase)
+            ? libItems
+            : (IReadOnlyList<LibraryItem>?)null;
+        var fallbackLink = BuildFallbackLibraryLink(libCfg.Settings);
+
         var output = new List<CatalogBookDto>(books.Count);
         foreach (var book in books)
         {
             reqLookup.TryGetValue(book.Ref, out var req);
             var owned = library.FindMatch(libItems, book.Title, book.Authors, book.Isbn13);
-            var fallbackLink = BuildFallbackLibraryLink(libCfg.Settings);
-            var badge = ResolveBadge(owned, req, libCfg.Settings.Provider, fallbackLink, libraryPath.LibraryDirectory);
+            ResolvedLibraryFile? resolved = null;
+            if (owned is not null || req?.Status == RequestStatus.Available || !string.IsNullOrEmpty(req?.ImportedFilePath))
+            {
+                resolved = LibraryFileResolver.Resolve(
+                    libraryPath.LibraryDirectory,
+                    library,
+                    book.Title,
+                    book.Authors,
+                    book.Isbn13,
+                    req,
+                    owned,
+                    ref localItemsCache);
+            }
+
+            var badge = ResolveBadge(owned, req, libCfg.Settings.Provider, fallbackLink, resolved);
             output.Add(CatalogBookDto.From(book, badge));
         }
 
@@ -113,13 +131,10 @@ internal static class CatalogConfigLoader
         BookRequest? req,
         string provider,
         string? fallbackLink,
-        string libraryDirectory)
+        ResolvedLibraryFile? resolved)
     {
-        var filePath = req?.ImportedFilePath ?? owned?.FilePath;
-        var canDownload = req is not null
-            && !string.IsNullOrEmpty(filePath)
-            && !SafeFilePath.ResolveWithinRoot(libraryDirectory, filePath).IsError
-            && File.Exists(filePath);
+        var canDownload = resolved is not null;
+        var format = resolved?.FormatLabel;
 
         if (owned is not null)
         {
@@ -129,7 +144,8 @@ internal static class CatalogConfigLoader
                 Progress: 100,
                 owned.ReadLink ?? req?.LibraryLink ?? fallbackLink,
                 canDownload,
-                provider);
+                provider,
+                format);
         }
 
         if (req is not null)
@@ -141,7 +157,8 @@ internal static class CatalogConfigLoader
                 req.Progress,
                 readLink,
                 canDownload,
-                provider);
+                provider,
+                format);
         }
 
         return null;
