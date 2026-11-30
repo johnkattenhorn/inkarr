@@ -46,6 +46,7 @@ const SAFE_DATA_IMAGE_RE =
   /^data:(?:image\/(?:png|jpeg|jpg|gif|webp|avif)|font\/(?:woff2?|ttf|otf));/i;
 const CSS_IMPORT_RE = /@import\b[^;]*(?:;|$)/gi;
 const CSS_URL_RE = /url\(\s*(?:"([^"]*)"|'([^']*)'|([^)\s'"]*))\s*\)/gi;
+const CSS_IMAGE_SET_RE = /(?:-webkit-)?image-set\([^)]*\)/gi;
 
 function normalizeUriForCheck(rawValue: string): string {
   let normalized = '';
@@ -106,12 +107,27 @@ export function isSafeExternalHref(rawHref: string | undefined): boolean {
 }
 
 export function sanitizeEpubCss(css: string): string {
-  return css
+  const unescaped = css.replace(/\\([0-9a-f]{1,6})\s?/gi, (_m, hex: string) => {
+    const cp = Number.parseInt(hex, 16);
+    return Number.isFinite(cp) && cp > 0 && cp <= 0x10ffff ? String.fromCodePoint(cp) : '';
+  });
+  return unescaped
     .replace(CSS_IMPORT_RE, '')
+    .replace(CSS_IMAGE_SET_RE, 'none')
     .replace(CSS_URL_RE, (_match, q1?: string, q2?: string, bare?: string) => {
       const target = q1 ?? q2 ?? bare ?? '';
       return isAllowedInternalResourceUri(target) ? _match : 'none';
     });
+}
+
+function isAllowedSrcset(rawValue: string): boolean {
+  for (const part of rawValue.split(',')) {
+    const candidate = part.trim().split(/\s+/)[0] ?? '';
+    if (candidate && !isAllowedInternalResourceUri(candidate)) {
+      return false;
+    }
+  }
+  return true;
 }
 
 function stripProcessingInstructions(root: Node): void {
@@ -143,6 +159,10 @@ function sanitizeElementAttributes(el: Element, tag: string): void {
     const normalized = normalizeUriForCheck(attr.value);
     if (isAnchor && localName === 'href') {
       if (isDangerousScheme(normalized) || normalized.startsWith('data:')) {
+        el.removeAttribute(attr.name);
+      }
+    } else if (localName === 'srcset') {
+      if (!isAllowedSrcset(attr.value)) {
         el.removeAttribute(attr.name);
       }
     } else if (!isAllowedInternalResourceUri(attr.value)) {

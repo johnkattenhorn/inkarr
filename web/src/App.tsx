@@ -123,8 +123,8 @@ export function App() {
 
   const currentUserId = statusQuery.data?.ok ? (statusQuery.data.data.user?.id ?? null) : null;
   useEffect(() => {
-    const prev = prevUserIdRef.current;
-    if (prev !== null && currentUserId !== null && prev !== currentUserId) {
+    if (currentUserId === null) return;
+    if (prevUserIdRef.current !== null && prevUserIdRef.current !== currentUserId) {
       queryClient.removeQueries({ predicate: (q) => q.queryKey[0] !== 'system' });
     }
     prevUserIdRef.current = currentUserId;
@@ -136,14 +136,14 @@ export function App() {
   async function handleSignOut() {
     await logoutSession();
     await clearAllOfflineReaderData();
-    queryClient.clear();
+    queryClient.removeQueries({ predicate: (q) => q.queryKey[0] !== 'system' });
     try {
       sessionStorage.setItem('inkarr_signed_out', '1');
     } catch {
       // Ignore storage failures in private browsing.
     }
     window.location.hash = '#/';
-    refreshStatus();
+    await statusQuery.refetch();
   }
 
   function handleSearchSubmit(event: React.FormEvent<HTMLFormElement>) {
