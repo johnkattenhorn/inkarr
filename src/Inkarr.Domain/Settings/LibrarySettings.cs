@@ -5,7 +5,7 @@ namespace Inkarr.Domain.Settings;
 public sealed class LibrarySettings
 {
     public const int SingletonId = 1;
-    private static readonly string[] AllowedProviders = ["None", "BookLore", "Audiobookshelf", "LocalFolder"];
+    private static readonly string[] AllowedProviders = ["None", "BookLore", "Audiobookshelf", "Kavita", "LocalFolder"];
 
     private LibrarySettings()
     {
@@ -33,12 +33,12 @@ public sealed class LibrarySettings
         var matched = AllowedProviders.FirstOrDefault(p => string.Equals(p, provider.Trim(), StringComparison.OrdinalIgnoreCase));
         if (matched is null)
         {
-            return Error.Validation("library.invalid_provider", "Library provider must be None, BookLore, Audiobookshelf, or LocalFolder.");
+            return Error.Validation("library.invalid_provider", "Library provider must be None, BookLore, Audiobookshelf, Kavita, or LocalFolder.");
         }
 
         var cleanBase = serverAddress.Trim().TrimEnd('/');
         var cleanPublic = publicAddress.Trim().TrimEnd('/');
-        if (matched is "BookLore" or "Audiobookshelf")
+        if (matched is "BookLore" or "Audiobookshelf" or "Kavita")
         {
             if (!Uri.TryCreate(cleanBase, UriKind.Absolute, out var uri)
                 || (!string.Equals(uri.Scheme, Uri.UriSchemeHttp, StringComparison.OrdinalIgnoreCase)

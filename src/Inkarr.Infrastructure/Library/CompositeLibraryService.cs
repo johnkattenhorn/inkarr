@@ -8,6 +8,7 @@ namespace Inkarr.Infrastructure.Library;
 public sealed class CompositeLibraryService(
     BookLoreLibraryClient bookLore,
     AudiobookshelfLibraryClient audiobookshelf,
+    KavitaLibraryClient kavita,
     IMemoryCache cache) : ILibraryService
 {
     private long _generation;
@@ -41,6 +42,11 @@ public sealed class CompositeLibraryService(
         else if (string.Equals(provider, "Audiobookshelf", StringComparison.OrdinalIgnoreCase))
         {
             var res = await audiobookshelf.FetchItemsAsync(config, cancellationToken);
+            items = res.IsError ? [] : res.Value;
+        }
+        else if (string.Equals(provider, "Kavita", StringComparison.OrdinalIgnoreCase))
+        {
+            var res = await kavita.FetchItemsAsync(config, cancellationToken);
             items = res.IsError ? [] : res.Value;
         }
         else
@@ -78,6 +84,14 @@ public sealed class CompositeLibraryService(
                 : new LibraryTestResult("Audiobookshelf", "Connected to Audiobookshelf.", res.Value.Count);
         }
 
+        if (string.Equals(provider, "Kavita", StringComparison.OrdinalIgnoreCase))
+        {
+            var res = await kavita.FetchItemsAsync(config, cancellationToken);
+            return res.IsError
+                ? res.Errors
+                : new LibraryTestResult("Kavita", "Connected to Kavita.", res.Value.Count);
+        }
+
         if (!Directory.Exists(config.LibraryDirectory))
         {
             return Error.Validation("library.dir_missing", $"Library folder does not exist: {config.LibraryDirectory}");
@@ -97,6 +111,10 @@ public sealed class CompositeLibraryService(
         else if (string.Equals(config.Settings.Provider, "Audiobookshelf", StringComparison.OrdinalIgnoreCase))
         {
             await audiobookshelf.TriggerScanAsync(config, cancellationToken);
+        }
+        else if (string.Equals(config.Settings.Provider, "Kavita", StringComparison.OrdinalIgnoreCase))
+        {
+            await kavita.TriggerScanAsync(config, cancellationToken);
         }
     }
 

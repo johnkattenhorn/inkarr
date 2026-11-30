@@ -168,7 +168,11 @@ internal sealed class IndexersAndDownloadsTests : IAsyncDisposable
             new ChaptarrClient(factory),
             new CompositeIndexerService(new ProwlarrIndexerClient(factory), new NewznabIndexerClient(factory)),
             new DownloadClientRouter([new SabnzbdDownloadClient(factory), new QBittorrentDownloadClient(factory)]),
-            new CompositeLibraryService(new BookLoreLibraryClient(factory), new AudiobookshelfLibraryClient(factory), _cache));
+            new CompositeLibraryService(
+                new BookLoreLibraryClient(factory),
+                new AudiobookshelfLibraryClient(factory),
+                new KavitaLibraryClient(factory, _cache),
+                _cache));
     }
 
     private async Task<InkarrDbContext> CreateContextAsync()

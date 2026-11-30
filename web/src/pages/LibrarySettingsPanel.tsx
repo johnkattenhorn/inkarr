@@ -20,7 +20,8 @@ function LibraryForm({ initial }: LibraryFormProps) {
   const [libraryId, setLibraryId] = useState(initial.libraryId);
   const [feedback, setFeedback] = useState<{ kind: 'ok' | 'err'; text: string } | null>(null);
 
-  const needsRemote = provider === 'BookLore' || provider === 'Audiobookshelf';
+  const needsRemote =
+    provider === 'BookLore' || provider === 'Audiobookshelf' || provider === 'Kavita';
 
   const saveMutation = useMutation({
     mutationFn: () =>
@@ -83,6 +84,7 @@ function LibraryForm({ initial }: LibraryFormProps) {
             <option value="None">None</option>
             <option value="BookLore">BookLore (Recommended)</option>
             <option value="Audiobookshelf">Audiobookshelf (eBooks)</option>
+            <option value="Kavita">Kavita (eBooks)</option>
             <option value="LocalFolder">Local eBook folder</option>
           </select>
         </label>
@@ -102,7 +104,11 @@ function LibraryForm({ initial }: LibraryFormProps) {
               <input
                 type="url"
                 placeholder={
-                  provider === 'BookLore' ? 'http://booklore:6060' : 'http://audiobookshelf:13378'
+                  provider === 'BookLore'
+                    ? 'http://booklore:6060'
+                    : provider === 'Kavita'
+                      ? 'http://kavita:5000'
+                      : 'http://audiobookshelf:13378'
                 }
                 value={serverAddress}
                 onChange={(e) => setServerAddress(e.target.value)}
@@ -165,8 +171,8 @@ export function LibrarySettingsPanel() {
       <div>
         <h2>eBook Library &amp; Reader</h2>
         <p className="muted">
-          Connect BookLore, Audiobookshelf, or a mounted local folder to detect owned books, trigger
-          library scans, and link directly to your reader.
+          Connect BookLore, Audiobookshelf, Kavita, or a mounted local folder to detect owned books,
+          trigger library scans, and link directly to your reader.
         </p>
       </div>
       {query.isPending ? (

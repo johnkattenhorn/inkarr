@@ -55,6 +55,7 @@ Go to **Settings → Library**:
 
 - **Audiobookshelf:** Set internal URL (`http://audiobookshelf:80`), public URL (`https://audiobookshelf.example.com`), API token, and your eBooks library ID. Owned books get direct **Read in Audiobookshelf** links, and imports trigger a library scan.
 - **BookLore:** Set internal/public URL and API token for ownership checks, scan triggers, and deep links.
+- **Kavita:** Set internal URL (`http://kavita:5000`), public URL (`https://kavita.example.com`), your Kavita API / OPDS key, and optional Book Library ID (auto-detects the Book library when left blank). Owned books get direct **Read in Kavita** links, and imports trigger a library scan.
 - **Local Folder:** Scans `Inkarr__LibraryDir` directly with no external reader required.
 
 ## 6. Audiobook Companion (Spokarr)

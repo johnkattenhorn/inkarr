@@ -69,10 +69,15 @@ public static class InfrastructureServiceCollectionExtensions
         services.AddSingleton<IDownloadClientRouter, DownloadClientRouter>();
         services.AddSingleton<BookLoreLibraryClient>();
         services.AddSingleton<AudiobookshelfLibraryClient>();
+        services.AddSingleton<KavitaLibraryClient>();
         services.AddSingleton<ILibraryService, CompositeLibraryService>();
         services.AddSingleton<INotificationService, NotificationService>();
         services.AddSingleton<InMemoryLogRingBuffer>();
+        AddExternalHttpClients(services);
+    }
 
+    private static void AddExternalHttpClients(IServiceCollection services)
+    {
         services.AddHttpClient(OidcClient.HttpClientName, static c => c.Timeout = TimeSpan.FromSeconds(15));
         services.AddHttpClient(HardcoverCatalogClient.HttpClientName, static c => c.Timeout = TimeSpan.FromSeconds(20));
         services.AddHttpClient(OpenLibraryCatalogClient.HttpClientName, static c => c.Timeout = TimeSpan.FromSeconds(20));
@@ -99,6 +104,7 @@ public static class InfrastructureServiceCollectionExtensions
         services.AddHttpClient(DelugeDownloadClient.HttpClientName, static c => c.Timeout = TimeSpan.FromSeconds(20));
         services.AddHttpClient(BookLoreLibraryClient.HttpClientName, static c => c.Timeout = TimeSpan.FromSeconds(15));
         services.AddHttpClient(AudiobookshelfLibraryClient.HttpClientName, static c => c.Timeout = TimeSpan.FromSeconds(15));
+        services.AddHttpClient(KavitaLibraryClient.HttpClientName, static c => c.Timeout = TimeSpan.FromSeconds(15));
         services.AddHttpClient(NotificationService.HttpClientName, static c => c.Timeout = TimeSpan.FromSeconds(15));
     }
 

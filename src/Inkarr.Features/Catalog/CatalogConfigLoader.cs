@@ -88,6 +88,13 @@ internal static class CatalogConfigLoader
             return $"{baseUrl}/library/{Uri.EscapeDataString(settings.LibraryId)}";
         }
 
+        if (string.Equals(settings.Provider, "Kavita", StringComparison.OrdinalIgnoreCase))
+        {
+            return !string.IsNullOrWhiteSpace(settings.LibraryId)
+                ? $"{baseUrl}/library/{Uri.EscapeDataString(settings.LibraryId)}"
+                : baseUrl;
+        }
+
         return string.Equals(settings.Provider, "BookLore", StringComparison.OrdinalIgnoreCase)
             ? baseUrl
             : null;
