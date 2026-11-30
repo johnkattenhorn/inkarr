@@ -13,6 +13,7 @@ import { IndexersSettingsPanel } from './IndexersSettingsPanel.tsx';
 import { LibrarySettingsPanel } from './LibrarySettingsPanel.tsx';
 import { LogViewerPanel } from './LogViewerPanel.tsx';
 import { NotificationsSettingsPanel } from './NotificationsSettingsPanel.tsx';
+import { SmtpSettingsPanel } from './SmtpSettingsPanel.tsx';
 import { SpokarrSettingsPanel } from './SpokarrSettingsPanel.tsx';
 
 type OidcFormProps = {
@@ -186,6 +187,7 @@ export function SettingsPage() {
       <SpokarrSettingsPanel />
       <CatalogSettingsPanel />
       <NotificationsSettingsPanel />
+      <SmtpSettingsPanel />
       <section className="card stack">
         <div>
           <h2>Single Sign-On (OIDC)</h2>

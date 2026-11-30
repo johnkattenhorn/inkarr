@@ -28,6 +28,7 @@ export type LogEntryDto = components['schemas']['LogEntryDto'];
 export type SpokarrSettings = components['schemas']['GetSpokarrSettingsResponse'];
 export type AudiobookStatus = components['schemas']['GetBookAudiobookStatusResponse'];
 export type ReaderProfile = components['schemas']['GetMyReaderProfileResponse'];
+export type SmtpSettings = components['schemas']['GetSmtpSettingsResponse'];
 
 export type ApiError = {
   readonly kind: 'network' | 'http';
@@ -359,3 +360,19 @@ export const updateMyReaderProfile = (
 export const rotateOpdsToken = () => unwrap(() => apiClient.POST('/api/profile/opds/rotate'));
 
 export const revokeOpdsToken = () => unwrap(() => apiClient.DELETE('/api/profile/opds'));
+
+export const fetchSmtpSettings = (signal?: AbortSignal) =>
+  unwrap(() => apiClient.GET('/api/settings/smtp', { signal }));
+
+export const updateSmtpSettings = (body: components['schemas']['UpdateSmtpSettingsRequest']) =>
+  unwrap(() => apiClient.PUT('/api/settings/smtp', { body }));
+
+export const testSmtpSettings = (body: components['schemas']['TestSmtpSettingsRequest']) =>
+  unwrap(() => apiClient.POST('/api/settings/smtp/test', { body }));
+
+export const sendBookToKindle = (bookRef: string) =>
+  unwrap(() =>
+    apiClient.POST('/api/catalog/books/{bookRef}/send-to-kindle', {
+      params: { path: { bookRef } },
+    }),
+  );

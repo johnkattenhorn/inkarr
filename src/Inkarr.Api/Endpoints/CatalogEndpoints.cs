@@ -3,6 +3,7 @@ using Inkarr.Api.Security;
 using Inkarr.Domain.Books;
 using Inkarr.Features.Abstractions;
 using Inkarr.Features.Catalog;
+using Inkarr.Features.Delivery;
 using Microsoft.AspNetCore.Http.HttpResults;
 
 namespace Inkarr.Api.Endpoints;
@@ -36,6 +37,10 @@ internal static class CatalogEndpoints
         group.MapGet("/books/{bookRef}/download", HandleDownloadBookAsync)
             .WithName("DownloadCatalogBook")
             .WithSummary("Downloads the local eBook file for any available library book.");
+
+        group.MapPost("/books/{bookRef}/send-to-kindle", HandleSendToKindleAsync)
+            .WithName("SendBookToKindle")
+            .WithSummary("Emails a Kindle-compatible (EPUB/PDF) library book to the user's configured Kindle address.");
 
         group.MapGet("/books/{bookRef}/audiobook", HandleGetBookAudiobookAsync)
             .WithName("GetBookAudiobookStatus")
@@ -107,6 +112,29 @@ internal static class CatalogEndpoints
         return (await handler.HandleAsync(new GetBookDownloadFile.Request(parsed), cancellationToken))
             .Match<Results<PhysicalFileHttpResult, ProblemHttpResult>>(
                 static file => TypedResults.PhysicalFile(file.FullPath, file.ContentType, file.FileName, enableRangeProcessing: true),
+                static errors => errors.ToProblem());
+    }
+
+    private static async Task<Results<Ok<SendBookToKindle.Response>, ProblemHttpResult>> HandleSendToKindleAsync(
+        string bookRef,
+        HttpContext httpContext,
+        IHandler<SendBookToKindle.Request, SendBookToKindle.Response> handler,
+        CancellationToken cancellationToken)
+    {
+        var actor = SessionCookieHelper.GetCurrentUser(httpContext);
+        if (actor is null)
+        {
+            return TypedResults.Problem("Unauthorized.", statusCode: StatusCodes.Status401Unauthorized);
+        }
+
+        if (!BookRef.TryFrom(bookRef, out var parsed))
+        {
+            return TypedResults.Problem("Invalid book reference.", statusCode: StatusCodes.Status400BadRequest);
+        }
+
+        return (await handler.HandleAsync(new SendBookToKindle.Request(actor, parsed), cancellationToken))
+            .Match<Results<Ok<SendBookToKindle.Response>, ProblemHttpResult>>(
+                static ok => TypedResults.Ok(ok),
                 static errors => errors.ToProblem());
     }
 

@@ -2,13 +2,16 @@ using System.Globalization;
 using ErrorOr;
 using Inkarr.Domain.Requests;
 using Inkarr.Features.Abstractions;
+using Inkarr.Features.Delivery;
 using Inkarr.Infrastructure.Acquisition;
 using Inkarr.Infrastructure.Downloads;
+using Inkarr.Infrastructure.Email;
 using Inkarr.Infrastructure.Indexers;
 using Inkarr.Infrastructure.Library;
 using Inkarr.Infrastructure.Persistence;
 using Inkarr.Infrastructure.Security;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 
 namespace Inkarr.Features.Requests;
 
@@ -28,7 +31,9 @@ public static class PollActiveRequests
         IDownloadClientRouter downloadClients,
         ILibraryService library,
         LibraryPathOptions libraryPath,
-        TimeProvider clock) : IHandler<Request, Response>
+        TimeProvider clock,
+        IEbookEmailSender? emailSender = null,
+        ILogger<Handler>? logger = null) : IHandler<Request, Response>
     {
         public async Task<ErrorOr<Response>> HandleAsync(Request request, CancellationToken cancellationToken)
         {
@@ -183,6 +188,17 @@ public static class PollActiveRequests
             var libItems = await library.GetItemsAsync(libCfg, cancellationToken);
             var match = library.FindMatch(libItems, item.Title, [item.PrimaryAuthor], item.Isbn13);
             item.MarkAvailable(match?.Id, match?.ReadLink, importedPath ?? match?.FilePath, now);
+            if (emailSender is not null)
+            {
+                await AutoSendToKindleHelper.TryAutoSendAsync(
+                    db,
+                    secrets,
+                    emailSender,
+                    libraryPath.LibraryDirectory,
+                    item,
+                    logger,
+                    cancellationToken);
+            }
         }
     }
 }

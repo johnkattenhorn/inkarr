@@ -52,6 +52,18 @@ describe('Universal owned-book download and mobile Share Sheet', () => {
           sso: null,
         }),
       ),
+      http.get('*/api/profile', () =>
+        HttpResponse.json({
+          username: 'john',
+          preferredFormat: 'Epub',
+          hasOpdsToken: false,
+          opdsTokenCreatedAt: null,
+          kindleEmail: null,
+          autoSendToKindle: false,
+          smtpEnabled: false,
+          smtpFromAddress: '',
+        }),
+      ),
       http.get('*/api/catalog/books/*/audiobook', () =>
         HttpResponse.json({
           enabled: false,

@@ -24,6 +24,10 @@ describe('My Reader profile and OPDS controls', () => {
           preferredFormat,
           hasOpdsToken,
           opdsTokenCreatedAt: hasOpdsToken ? '2026-11-30T08:00:00Z' : null,
+          kindleEmail: null,
+          autoSendToKindle: false,
+          smtpEnabled: false,
+          smtpFromAddress: '',
         }),
       ),
       http.put('*/api/profile', async ({ request }) => {

@@ -5,6 +5,8 @@ import {
   createBookRequest,
   declineBookRequest,
   fetchBookDetail,
+  fetchMyReaderProfile,
+  sendBookToKindle,
   type CatalogBook,
   type EbookFormat,
   type UserSummary,
@@ -32,7 +34,26 @@ type AvailableBookActionsProps = {
 function AvailableBookActions({ book, busy, onFeedback }: AvailableBookActionsProps) {
   const [sharing, setSharing] = useState(false);
   const status = book.status;
-  if (status?.state !== 'Available') {
+  const isAvailable = status?.state === 'Available';
+  const profileQuery = useQuery({
+    queryKey: ['profile'],
+    queryFn: ({ signal }) => fetchMyReaderProfile(signal),
+    enabled: Boolean(isAvailable && status?.canDownload),
+    staleTime: 60_000,
+  });
+
+  const kindleMutation = useMutation({
+    mutationFn: () => sendBookToKindle(book.ref),
+    onSuccess: (res) => {
+      if (!res.ok) {
+        onFeedback({ kind: 'err', text: res.error.message });
+        return;
+      }
+      onFeedback({ kind: 'ok', text: `Sent to ${res.data.recipientAddress}.` });
+    },
+  });
+
+  if (!isAvailable || !status) {
     return null;
   }
 
@@ -41,6 +62,12 @@ function AvailableBookActions({ book, busy, onFeedback }: AvailableBookActionsPr
     ? `Download ${status.downloadFormat}`
     : 'Download eBook';
   const showShareButton = supportsFileShare();
+  const profile = profileQuery.data?.ok ? profileQuery.data.data : null;
+  const isKindleFormat =
+    !status.downloadFormat || status.downloadFormat === 'EPUB' || status.downloadFormat === 'PDF';
+  const showKindleButton = Boolean(
+    status.canDownload && isKindleFormat && profile?.smtpEnabled && profile.kindleEmail,
+  );
 
   async function handleShareToReader() {
     setSharing(true);
@@ -73,10 +100,20 @@ function AvailableBookActions({ book, busy, onFeedback }: AvailableBookActionsPr
             <button
               type="button"
               className={status.readLink ? 'btn btn-ghost' : 'btn btn-primary'}
-              disabled={busy || sharing}
+              disabled={busy || sharing || kindleMutation.isPending}
               onClick={() => void handleShareToReader()}
             >
               {sharing ? 'Preparing eBook…' : 'Open in Reader App'}
+            </button>
+          )}
+          {showKindleButton && (
+            <button
+              type="button"
+              className="btn btn-ghost"
+              disabled={busy || sharing || kindleMutation.isPending}
+              onClick={() => kindleMutation.mutate()}
+            >
+              {kindleMutation.isPending ? 'Sending to Kindle…' : 'Send to Kindle'}
             </button>
           )}
           <a

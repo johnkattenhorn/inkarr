@@ -21,6 +21,7 @@ public sealed class InkarrDbContext(DbContextOptions<InkarrDbContext> options) :
     public DbSet<IndexerSettings> IndexerSettings => Set<IndexerSettings>();
     public DbSet<DownloadClientSettings> DownloadClientSettings => Set<DownloadClientSettings>();
     public DbSet<NotificationSettings> NotificationSettings => Set<NotificationSettings>();
+    public DbSet<SmtpSettings> SmtpSettings => Set<SmtpSettings>();
     public DbSet<BookRequest> Requests => Set<BookRequest>();
     public DbSet<Follow> Follows => Set<Follow>();
     public DbSet<ReadingListEntry> ReadingListEntries => Set<ReadingListEntry>();

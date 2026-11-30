@@ -142,7 +142,12 @@ function PreferencesForm({ profile }: { readonly profile: ReaderProfile }) {
   const [feedback, setFeedback] = useState<{ kind: 'ok' | 'err'; text: string } | null>(null);
 
   const saveMutation = useMutation({
-    mutationFn: () => updateMyReaderProfile({ preferredFormat }),
+    mutationFn: () =>
+      updateMyReaderProfile({
+        preferredFormat,
+        autoSendToKindle: profile.autoSendToKindle,
+        updateKindleSettings: false,
+      }),
     onSuccess: (res) => {
       if (!res.ok) {
         setFeedback({ kind: 'err', text: res.error.message });
@@ -196,6 +201,94 @@ function PreferencesForm({ profile }: { readonly profile: ReaderProfile }) {
   );
 }
 
+function KindleSection({ profile }: { readonly profile: ReaderProfile }) {
+  const queryClient = useQueryClient();
+  const [kindleEmail, setKindleEmail] = useState(profile.kindleEmail ?? '');
+  const [autoSend, setAutoSend] = useState(profile.autoSendToKindle);
+  const [feedback, setFeedback] = useState<{ kind: 'ok' | 'err'; text: string } | null>(null);
+
+  const saveMutation = useMutation({
+    mutationFn: () =>
+      updateMyReaderProfile({
+        preferredFormat: profile.preferredFormat,
+        kindleEmail: kindleEmail.trim() || null,
+        autoSendToKindle: autoSend,
+        updateKindleSettings: true,
+      }),
+    onSuccess: (res) => {
+      if (!res.ok) {
+        setFeedback({ kind: 'err', text: res.error.message });
+        return;
+      }
+      setFeedback({ kind: 'ok', text: 'Send to Kindle settings saved.' });
+      void queryClient.invalidateQueries({ queryKey: ['profile'] });
+    },
+  });
+
+  return (
+    <form
+      className="card stack"
+      onSubmit={(e) => {
+        e.preventDefault();
+        saveMutation.mutate();
+      }}
+    >
+      <div>
+        <h2>Send to Kindle</h2>
+        <p className="muted">
+          Deliver EPUB and PDF books straight to your Kindle app on iPad, phone, or e-reader.
+        </p>
+      </div>
+
+      {!profile.smtpEnabled && (
+        <div className="muted small">
+          SMTP email delivery is not enabled yet. Ask your Inkarr administrator to configure{' '}
+          <strong>Settings → Email &amp; Delivery (SMTP)</strong>.
+        </div>
+      )}
+
+      {profile.smtpEnabled && profile.smtpFromAddress && (
+        <div className="muted small">
+          Add <code>{profile.smtpFromAddress}</code> to your Amazon{' '}
+          <strong>Approved Personal Document E-mail List</strong> so Amazon accepts deliveries.
+        </div>
+      )}
+
+      {feedback && (
+        <div className={feedback.kind === 'ok' ? 'alert-ok' : 'alert-error'} role="status">
+          {feedback.text}
+        </div>
+      )}
+
+      <label className="field">
+        <span>Kindle email address</span>
+        <input
+          type="email"
+          placeholder="yourname@kindle.com"
+          value={kindleEmail}
+          onChange={(e) => setKindleEmail(e.target.value)}
+        />
+      </label>
+
+      <label className="check">
+        <input
+          type="checkbox"
+          checked={autoSend}
+          disabled={!kindleEmail.trim()}
+          onChange={(e) => setAutoSend(e.target.checked)}
+        />
+        Automatically send completed requests to my Kindle
+      </label>
+
+      <div className="row-actions">
+        <button type="submit" className="btn btn-primary" disabled={saveMutation.isPending}>
+          Save Kindle settings
+        </button>
+      </div>
+    </form>
+  );
+}
+
 export function ProfilePage() {
   const query = useQuery({
     queryKey: ['profile'],
@@ -214,6 +307,7 @@ export function ProfilePage() {
     <div className="stack-lg">
       <h1>My Reader</h1>
       <PreferencesForm profile={query.data.data} />
+      <KindleSection profile={query.data.data} />
       <OpdsSection profile={query.data.data} />
     </div>
   );

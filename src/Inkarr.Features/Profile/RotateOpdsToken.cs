@@ -1,4 +1,5 @@
 using ErrorOr;
+using Inkarr.Domain.Settings;
 using Inkarr.Domain.Users;
 using Inkarr.Features.Abstractions;
 using Inkarr.Infrastructure.Persistence;
@@ -52,13 +53,13 @@ public static class RotateOpdsToken
 
             await db.SaveChangesAsync(cancellationToken);
 
+            var smtp = await db.SmtpSettings
+                .AsNoTracking()
+                .FirstOrDefaultAsync(static s => s.Id == SmtpSettings.SingletonId, cancellationToken);
+
             return new Response(
                 rawToken,
-                new GetMyReaderProfile.Response(
-                    user.Username,
-                    user.PreferredFormat,
-                    HasOpdsToken: true,
-                    OpdsTokenCreatedAt: profile.OpdsTokenCreatedAt));
+                GetMyReaderProfile.Handler.BuildResponse(user, profile, smtp));
         }
     }
 }
