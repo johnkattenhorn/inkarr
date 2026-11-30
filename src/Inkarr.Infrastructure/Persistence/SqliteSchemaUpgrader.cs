@@ -50,7 +50,27 @@ internal static class SqliteSchemaUpgrader
         await EnsureMilestone5TablesAsync(db, cancellationToken);
         await EnsureSpokarrTableAsync(db, cancellationToken);
         await EnsureReaderProfileTableAsync(db, cancellationToken);
+        await EnsureSmtpTableAsync(db, cancellationToken);
     }
+
+    private static Task<int> EnsureSmtpTableAsync(InkarrDbContext db, CancellationToken cancellationToken) =>
+        db.Database.ExecuteSqlRawAsync(
+            """
+            CREATE TABLE IF NOT EXISTS "smtp_settings" (
+                "Id" INTEGER NOT NULL CONSTRAINT "PK_smtp_settings" PRIMARY KEY AUTOINCREMENT,
+                "Enabled" INTEGER NOT NULL DEFAULT 0,
+                "Host" TEXT NOT NULL DEFAULT '',
+                "Port" INTEGER NOT NULL DEFAULT 587,
+                "SecurityMode" TEXT NOT NULL DEFAULT 'StartTls',
+                "Username" TEXT NOT NULL DEFAULT '',
+                "PasswordProtected" TEXT NOT NULL DEFAULT '',
+                "FromAddress" TEXT NOT NULL DEFAULT '',
+                "FromName" TEXT NOT NULL DEFAULT 'Inkarr',
+                "MaxAttachmentMb" INTEGER NOT NULL DEFAULT 45,
+                "UpdatedAt" TEXT NOT NULL
+            );
+            """,
+            cancellationToken);
 
     private static Task<int> EnsureReaderProfileTableAsync(InkarrDbContext db, CancellationToken cancellationToken) =>
         db.Database.ExecuteSqlRawAsync(

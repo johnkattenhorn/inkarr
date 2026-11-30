@@ -1,4 +1,5 @@
 using ErrorOr;
+using Inkarr.Domain.Settings;
 
 namespace Inkarr.Domain.Users;
 
@@ -47,14 +48,15 @@ public sealed class UserReaderProfile
 
     public ErrorOr<Success> UpdateKindle(string? kindleEmail, bool autoSendToKindle, DateTimeOffset now)
     {
-        var clean = string.IsNullOrWhiteSpace(kindleEmail) ? null : kindleEmail.Trim();
-        if (clean is not null)
+        if (kindleEmail is not null && kindleEmail.Any(static ch => char.IsControl(ch)))
         {
-            var at = clean.IndexOf('@', StringComparison.Ordinal);
-            if (clean.Length > 254 || at <= 0 || at >= clean.Length - 2 || clean.Contains(' ', StringComparison.Ordinal))
-            {
-                return Error.Validation("profile.invalid_kindle_email", "Enter a valid Kindle delivery email address.");
-            }
+            return Error.Validation("profile.invalid_kindle_email", "Enter a valid Kindle delivery email address.");
+        }
+
+        var clean = string.IsNullOrWhiteSpace(kindleEmail) ? null : kindleEmail.Trim();
+        if (clean is not null && !SmtpSettings.IsValidEmailAddress(clean))
+        {
+            return Error.Validation("profile.invalid_kindle_email", "Enter a valid Kindle delivery email address.");
         }
 
         KindleEmail = clean;

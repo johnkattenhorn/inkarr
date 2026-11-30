@@ -191,6 +191,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/catalog/books/{bookRef}/send-to-kindle": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Emails a Kindle-compatible (EPUB/PDF) library book to the user's configured Kindle address. */
+        post: operations["SendBookToKindle"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/catalog/books/{bookRef}/audiobook": {
         parameters: {
             query?: never;
@@ -952,6 +969,41 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/settings/smtp": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Returns SMTP delivery settings with password masked. */
+        get: operations["GetSmtpSettings"];
+        /** Updates SMTP delivery settings. */
+        put: operations["UpdateSmtpSettings"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/settings/smtp/test": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Sends a test email using the supplied or stored SMTP configuration. */
+        post: operations["TestSmtpSettings"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1203,6 +1255,10 @@ export interface components {
             hasOpdsToken: boolean;
             /** Format: date-time */
             opdsTokenCreatedAt: null | string;
+            kindleEmail: null | string;
+            autoSendToKindle: boolean;
+            smtpEnabled: boolean;
+            smtpFromAddress: string;
         };
         GetNotificationSettingsResponse: {
             discordEnabled: boolean;
@@ -1227,6 +1283,19 @@ export interface components {
         };
         GetRecentLogsResponse: {
             entries: components["schemas"]["LogEntryDto"][];
+        };
+        GetSmtpSettingsResponse: {
+            enabled: boolean;
+            host: string;
+            /** Format: int32 */
+            port: number;
+            securityMode: string;
+            username: string;
+            hasPassword: boolean;
+            fromAddress: string;
+            fromName: string;
+            /** Format: int32 */
+            maxAttachmentMb: number;
         };
         GetSpokarrSettingsResponse: {
             enabled: boolean;
@@ -1337,6 +1406,11 @@ export interface components {
         };
         ProfileEndpointsUpdateProfileBody: {
             preferredFormat: components["schemas"]["EbookFormat"];
+            kindleEmail?: null | string;
+            /** @default false */
+            autoSendToKindle: boolean;
+            /** @default false */
+            updateKindleSettings: boolean;
         };
         ReadingListEndpointsImportGoodreadsBody: {
             csvContent: string;
@@ -1453,6 +1527,11 @@ export interface components {
             hasTorrentClient: boolean;
             releases: components["schemas"]["ScoredRelease"][];
         };
+        SendBookToKindleResponse: {
+            sent: boolean;
+            recipientAddress: string;
+            fileName: string;
+        };
         SetupOwnerRequest: {
             username: string;
             email: null | string;
@@ -1527,6 +1606,23 @@ export interface components {
         };
         TestOidcSettingsResponse: {
             discoveredIssuer: string;
+        };
+        TestSmtpSettingsRequest: {
+            host: string;
+            /** Format: int32 */
+            port: number;
+            securityMode: string;
+            username: string;
+            password: null | string;
+            fromAddress: string;
+            fromName: string;
+            /** Format: int32 */
+            maxAttachmentMb: number;
+            recipientAddress: string;
+        };
+        TestSmtpSettingsResponse: {
+            sent: boolean;
+            message: string;
         };
         TestSpokarrConnectionRequest: {
             serverAddress: string;
@@ -1646,6 +1742,23 @@ export interface components {
         };
         UpdateOidcSettingsResponse: {
             settings: components["schemas"]["GetOidcSettingsResponse"];
+        };
+        UpdateSmtpSettingsRequest: {
+            enabled: boolean;
+            host: string;
+            /** Format: int32 */
+            port: number;
+            securityMode: string;
+            username: string;
+            password: null | string;
+            clearPassword: boolean;
+            fromAddress: string;
+            fromName: string;
+            /** Format: int32 */
+            maxAttachmentMb: number;
+        };
+        UpdateSmtpSettingsResponse: {
+            settings: components["schemas"]["GetSmtpSettingsResponse"];
         };
         UpdateSpokarrSettingsRequest: {
             enabled: boolean;
@@ -1933,6 +2046,28 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    SendBookToKindle: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                bookRef: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SendBookToKindleResponse"];
+                };
             };
         };
     };
@@ -3221,6 +3356,74 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TestSpokarrConnectionResponse"];
+                };
+            };
+        };
+    };
+    GetSmtpSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GetSmtpSettingsResponse"];
+                };
+            };
+        };
+    };
+    UpdateSmtpSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateSmtpSettingsRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UpdateSmtpSettingsResponse"];
+                };
+            };
+        };
+    };
+    TestSmtpSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TestSmtpSettingsRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TestSmtpSettingsResponse"];
                 };
             };
         };

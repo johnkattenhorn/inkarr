@@ -1,4 +1,5 @@
 using ErrorOr;
+using Inkarr.Domain.Settings;
 using Inkarr.Domain.Users;
 using Inkarr.Features.Abstractions;
 using Inkarr.Infrastructure.Persistence;
@@ -35,11 +36,11 @@ public static class RevokeOpdsToken
                 await db.SaveChangesAsync(cancellationToken);
             }
 
-            return new Response(new GetMyReaderProfile.Response(
-                user.Username,
-                user.PreferredFormat,
-                HasOpdsToken: false,
-                OpdsTokenCreatedAt: null));
+            var smtp = await db.SmtpSettings
+                .AsNoTracking()
+                .FirstOrDefaultAsync(static s => s.Id == SmtpSettings.SingletonId, cancellationToken);
+
+            return new Response(GetMyReaderProfile.Handler.BuildResponse(user, profile, smtp));
         }
     }
 }

@@ -2,13 +2,16 @@ using System.Globalization;
 using ErrorOr;
 using Inkarr.Domain.Requests;
 using Inkarr.Features.Abstractions;
+using Inkarr.Features.Delivery;
 using Inkarr.Infrastructure.Acquisition;
 using Inkarr.Infrastructure.Downloads;
+using Inkarr.Infrastructure.Email;
 using Inkarr.Infrastructure.Indexers;
 using Inkarr.Infrastructure.Library;
 using Inkarr.Infrastructure.Persistence;
 using Inkarr.Infrastructure.Security;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 
 namespace Inkarr.Features.Requests;
 
@@ -28,7 +31,9 @@ public static class PollActiveRequests
         IDownloadClientRouter downloadClients,
         ILibraryService library,
         LibraryPathOptions libraryPath,
-        TimeProvider clock) : IHandler<Request, Response>
+        TimeProvider clock,
+        IEbookEmailSender? emailSender = null,
+        ILogger<Handler>? logger = null) : IHandler<Request, Response>
     {
         public async Task<ErrorOr<Response>> HandleAsync(Request request, CancellationToken cancellationToken)
         {
@@ -49,7 +54,7 @@ public static class PollActiveRequests
             var chaptarrCfg = await RequestConfigLoader.LoadChaptarrAsync(db, secrets, clock, cancellationToken);
             var clients = await RequestConfigLoader.LoadDownloadClientsAsync(db, secrets, clock, cancellationToken);
             var libCfg = await RequestConfigLoader.LoadLibraryAsync(db, secrets, libraryPath, clock, cancellationToken);
-            var completed = 0;
+            List<BookRequest> completedItems = [];
 
             foreach (var item in active)
             {
@@ -58,12 +63,28 @@ public static class PollActiveRequests
                     : await PollDirectClientItemAsync(item, clients, libCfg, now, cancellationToken);
                 if (didComplete)
                 {
-                    completed++;
+                    completedItems.Add(item);
                 }
             }
 
             await db.SaveChangesAsync(cancellationToken);
-            return new Response(active.Count, completed);
+
+            if (emailSender is not null)
+            {
+                foreach (var item in completedItems)
+                {
+                    await AutoSendToKindleHelper.TryAutoSendAsync(
+                        db,
+                        secrets,
+                        emailSender,
+                        libraryPath.LibraryDirectory,
+                        item,
+                        logger,
+                        cancellationToken);
+                }
+            }
+
+            return new Response(active.Count, completedItems.Count);
         }
 
         private async Task ProcessAutomaticRetriesAsync(DateTimeOffset now, CancellationToken cancellationToken)

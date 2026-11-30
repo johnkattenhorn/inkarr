@@ -29,15 +29,10 @@ public static class GetRequestDownloadFile
                 return Error.NotFound("file.not_found", "No downloadable eBook file is linked to this request.");
             }
 
-            var safe = SafeFilePath.ResolveWithinRoot(libraryPath.LibraryDirectory, entity.ImportedFilePath);
+            var safe = SafeLocalFile.ResolveExistingWithinRoot(libraryPath.LibraryDirectory, entity.ImportedFilePath);
             if (safe.IsError)
             {
                 return safe.Errors;
-            }
-
-            if (!File.Exists(safe.Value))
-            {
-                return Error.NotFound("file.missing", "The eBook file no longer exists on disk.");
             }
 
             var fileName = Path.GetFileName(safe.Value);

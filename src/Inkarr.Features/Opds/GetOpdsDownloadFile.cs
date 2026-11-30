@@ -20,15 +20,10 @@ public static class GetOpdsDownloadFile
                 return Task.FromResult<ErrorOr<Response>>(Error.Validation("opds.invalid_key", "Invalid OPDS book key."));
             }
 
-            var safe = SafeFilePath.ResolveWithinRoot(libraryPath.LibraryDirectory, relativePath);
+            var safe = SafeLocalFile.ResolveExistingWithinRoot(libraryPath.LibraryDirectory, relativePath);
             if (safe.IsError)
             {
                 return Task.FromResult<ErrorOr<Response>>(safe.Errors);
-            }
-
-            if (!File.Exists(safe.Value))
-            {
-                return Task.FromResult<ErrorOr<Response>>(Error.NotFound("file.not_found", "The requested eBook file does not exist."));
             }
 
             var fileName = Path.GetFileName(safe.Value);

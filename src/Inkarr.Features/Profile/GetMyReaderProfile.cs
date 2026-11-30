@@ -1,5 +1,6 @@
 using ErrorOr;
 using Inkarr.Domain.Books;
+using Inkarr.Domain.Settings;
 using Inkarr.Domain.Users;
 using Inkarr.Features.Abstractions;
 using Inkarr.Infrastructure.Persistence;
@@ -15,7 +16,11 @@ public static class GetMyReaderProfile
         string Username,
         EbookFormat PreferredFormat,
         bool HasOpdsToken,
-        DateTimeOffset? OpdsTokenCreatedAt);
+        DateTimeOffset? OpdsTokenCreatedAt,
+        string? KindleEmail,
+        bool AutoSendToKindle,
+        bool SmtpEnabled,
+        string SmtpFromAddress);
 
     public sealed class Handler(InkarrDbContext db) : IHandler<Request, Response>
     {
@@ -33,11 +38,22 @@ public static class GetMyReaderProfile
                 .AsNoTracking()
                 .FirstOrDefaultAsync(p => p.UserId == request.UserId, cancellationToken);
 
-            return new Response(
+            var smtp = await db.SmtpSettings
+                .AsNoTracking()
+                .FirstOrDefaultAsync(static s => s.Id == SmtpSettings.SingletonId, cancellationToken);
+
+            return BuildResponse(user, profile, smtp);
+        }
+
+        internal static Response BuildResponse(User user, UserReaderProfile? profile, SmtpSettings? smtp) =>
+            new(
                 user.Username,
                 user.PreferredFormat,
                 HasOpdsToken: profile?.HasOpdsToken ?? false,
-                OpdsTokenCreatedAt: profile?.OpdsTokenCreatedAt);
-        }
+                OpdsTokenCreatedAt: profile?.OpdsTokenCreatedAt,
+                KindleEmail: profile?.KindleEmail,
+                AutoSendToKindle: profile?.AutoSendToKindle ?? false,
+                SmtpEnabled: smtp?.Enabled ?? false,
+                SmtpFromAddress: smtp?.Enabled == true ? smtp.FromAddress : string.Empty);
     }
 }

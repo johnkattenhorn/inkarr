@@ -9,7 +9,11 @@ namespace Inkarr.Api.Endpoints;
 
 internal static class ProfileEndpoints
 {
-    internal sealed record UpdateProfileBody(EbookFormat PreferredFormat);
+    internal sealed record UpdateProfileBody(
+        EbookFormat PreferredFormat,
+        string? KindleEmail = null,
+        bool AutoSendToKindle = false,
+        bool UpdateKindleSettings = false);
 
     public static IEndpointRouteBuilder MapProfileEndpoints(this IEndpointRouteBuilder app)
     {
@@ -65,7 +69,13 @@ internal static class ProfileEndpoints
             return TypedResults.Problem("Unauthorized.", statusCode: StatusCodes.Status401Unauthorized);
         }
 
-        return (await handler.HandleAsync(new UpdateMyReaderProfile.Request(actor.Id, body.PreferredFormat), cancellationToken))
+        var req = new UpdateMyReaderProfile.Request(
+            actor.Id,
+            body.PreferredFormat,
+            body.KindleEmail,
+            body.AutoSendToKindle,
+            body.UpdateKindleSettings);
+        return (await handler.HandleAsync(req, cancellationToken))
             .Match<Results<Ok<UpdateMyReaderProfile.Response>, ProblemHttpResult>>(
                 static ok => TypedResults.Ok(ok),
                 static errors => errors.ToProblem());

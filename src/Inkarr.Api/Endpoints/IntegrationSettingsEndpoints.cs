@@ -95,6 +95,18 @@ internal static class IntegrationSettingsEndpoints
         group.MapPost("/spokarr/test", HandleTestSpokarrAsync)
             .WithName("TestSpokarrConnection")
             .WithSummary("Tests Spokarr connectivity and companion authentication.");
+
+        group.MapGet("/smtp", HandleGetSmtpAsync)
+            .WithName("GetSmtpSettings")
+            .WithSummary("Returns SMTP delivery settings with password masked.");
+
+        group.MapPut("/smtp", HandleUpdateSmtpAsync)
+            .WithName("UpdateSmtpSettings")
+            .WithSummary("Updates SMTP delivery settings.");
+
+        group.MapPost("/smtp/test", HandleTestSmtpAsync)
+            .WithName("TestSmtpSettings")
+            .WithSummary("Sends a test email using the supplied or stored SMTP configuration.");
     }
 
     private static async Task<Results<Ok<GetChaptarrSettings.Response>, ProblemHttpResult>> HandleGetChaptarrAsync(
@@ -260,6 +272,32 @@ internal static class IntegrationSettingsEndpoints
         CancellationToken cancellationToken) =>
         (await handler.HandleAsync(body, cancellationToken))
             .Match<Results<Ok<TestSpokarrConnection.Response>, ProblemHttpResult>>(
+                static ok => TypedResults.Ok(ok),
+                static errors => errors.ToProblem());
+
+    private static async Task<Results<Ok<GetSmtpSettings.Response>, ProblemHttpResult>> HandleGetSmtpAsync(
+        IHandler<GetSmtpSettings.Request, GetSmtpSettings.Response> handler,
+        CancellationToken cancellationToken) =>
+        (await handler.HandleAsync(new GetSmtpSettings.Request(), cancellationToken))
+            .Match<Results<Ok<GetSmtpSettings.Response>, ProblemHttpResult>>(
+                static ok => TypedResults.Ok(ok),
+                static errors => errors.ToProblem());
+
+    private static async Task<Results<Ok<UpdateSmtpSettings.Response>, ProblemHttpResult>> HandleUpdateSmtpAsync(
+        UpdateSmtpSettings.Request body,
+        IHandler<UpdateSmtpSettings.Request, UpdateSmtpSettings.Response> handler,
+        CancellationToken cancellationToken) =>
+        (await handler.HandleAsync(body, cancellationToken))
+            .Match<Results<Ok<UpdateSmtpSettings.Response>, ProblemHttpResult>>(
+                static ok => TypedResults.Ok(ok),
+                static errors => errors.ToProblem());
+
+    private static async Task<Results<Ok<TestSmtpSettings.Response>, ProblemHttpResult>> HandleTestSmtpAsync(
+        TestSmtpSettings.Request body,
+        IHandler<TestSmtpSettings.Request, TestSmtpSettings.Response> handler,
+        CancellationToken cancellationToken) =>
+        (await handler.HandleAsync(body, cancellationToken))
+            .Match<Results<Ok<TestSmtpSettings.Response>, ProblemHttpResult>>(
                 static ok => TypedResults.Ok(ok),
                 static errors => errors.ToProblem());
 }

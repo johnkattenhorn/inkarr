@@ -64,6 +64,12 @@ Go to **Settings → Library**:
 
 Every signed-in user can open **My Reader** in the sidebar to generate a personal OPDS token and connect any OPDS-compatible tablet or mobile app (**Yomu**, **Panels**, **MapleRead**, **Readest**, **KOReader**, **Moon+ Reader**, **PocketBook**) directly to `https://inkarr.example.com/opds` using HTTP Basic Auth (username + generated OPDS token). The feed exposes **My Requested Books**, **Recently Added**, **All Library Books**, and **Search**.
 
+### Send to Kindle (SMTP Email Delivery)
+
+1. Go to **Settings → Email & Delivery (SMTP)**, enter your SMTP host, port, security mode (`StartTls` / `SslOnConnect`), credentials, and From address, then click **Send test email**.
+2. Household members add their `@kindle.com` address on **My Reader** (and optionally enable **Auto-send completed requests to Kindle**) and whitelist Inkarr's From address in Amazon's Approved Personal Document E-mail List.
+3. Inkarr sends EPUB and PDF files up to the configured attachment cap (default 45 MB).
+
 ## 6. Audiobook Companion (Spokarr)
 
 If you also run [Spokarr](https://github.com/BlugDeg/Spokarr) for audiobooks:

@@ -2,6 +2,7 @@ using Inkarr.Infrastructure.Acquisition;
 using Inkarr.Infrastructure.Catalog;
 using Inkarr.Infrastructure.Companion;
 using Inkarr.Infrastructure.Downloads;
+using Inkarr.Infrastructure.Email;
 using Inkarr.Infrastructure.Indexers;
 using Inkarr.Infrastructure.Library;
 using Inkarr.Infrastructure.Notifications;
@@ -74,6 +75,7 @@ public static class InfrastructureServiceCollectionExtensions
         services.AddSingleton<ILibraryAdapter, CalibreWebLibraryClient>();
         services.AddSingleton<ILibraryService, CompositeLibraryService>();
         services.AddSingleton<INotificationService, NotificationService>();
+        services.AddSingleton<IEbookEmailSender, MailKitEbookEmailSender>();
         services.AddSingleton<InMemoryLogRingBuffer>();
         AddExternalHttpClients(services);
     }
