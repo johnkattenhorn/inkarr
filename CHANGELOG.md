@@ -6,8 +6,15 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-11-30
+
 ### Added
-- Polished documentation suite: Setup Guide, Architecture guide, ADR-006, Contributing guide, Security policy, Code of Conduct, Changelog, GitHub issue/PR templates, and clean UI screenshots.
+- **Kavita, Komga & Calibre-Web / CWA Library Adapters (`#3`, `#4`):** Full pluggable library support across BookLore, Audiobookshelf, Kavita (JWT auth with automatic 401 refresh), Komga (`X-API-Key` / Basic Auth), Calibre-Web / CWA (authenticated OPDS Atom XML), and Local Folder.
+- **Universal Owned-Book Download & Mobile Share Sheet (`#5`):** Download or 1-tap hand off (`Open in Reader App` via Web Share API) any owned eBook in `Inkarr__LibraryDir`, including remote-adapter local-folder fallback and byte-range streaming.
+- **My Reader Profile & Authenticated OPDS 1.2 Feed (`#6`):** Per-user **My Reader** page (`#/profile`) with show-once SHA-256 hashed OPDS tokens and an HTTP Basic Auth `/opds` Atom XML catalog (**My Requested Books**, **Recently Added**, **All Library Books**, **OpenSearch**) for native tablet and mobile reader apps.
+- **Admin SMTP Settings & Per-User Send-to-Kindle (`#7`):** Encrypted admin SMTP settings (`MailKit`), streaming MIME EPUB/PDF delivery, attachment size limits, SSRF/cleartext-auth/credential-reuse guards, per-user Kindle email, and optional post-commit auto-send when requests become `Available`.
+- **Minimal Embedded `foliate-js` PWA Reader & Progress Sync (`#8`, ADR-007):** Lazy-loaded distraction-free mobile/tablet EPUB reader (`#/read/{bookRef}`) with per-user SQLite CFI progress sync, **Continue Reading** on Discover, **Read in Inkarr** on Book Detail, TOC drawer, Light/Sepia/Dark themes, font/spacing controls, user-scoped Cache Storage **Save Offline** (wiped on sign-out), strict CSP, stripped iframe `allow-scripts`, XHTML/SVG/CSS sanitizer, and EPUB ZIP archive bounds.
+- Polished documentation suite: Setup Guide, Architecture guide, ADR-006, ADR-007, Contributing guide, Security policy, Code of Conduct, Changelog, GitHub issue/PR templates, and clean UI screenshots.
 
 ## [0.1.4] - 2026-11-30
 
