@@ -1,0 +1,55 @@
+name: Bug report
+description: Report a bug or unexpected behavior in Inkarr
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: textarea
+    id: summary
+    attributes:
+      label: What happened?
+      description: A clear, concise description of the bug.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: How can we reproduce this?
+      placeholder: |
+        1. Open ...
+        2. Click ...
+        3. See error ...
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+      description: What did you expect to happen instead?
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Inkarr version / image tag
+      placeholder: "e.g. v0.1.4 or ghcr.io/johnkattenhorn/inkarr:latest"
+    validations:
+      required: true
+  - type: dropdown
+    id: deployment
+    attributes:
+      label: Deployment method
+      options:
+        - Docker Compose (linux/amd64)
+        - Docker Compose (linux/arm64)
+        - Unraid
+        - Local source (.NET Aspire / dotnet run)
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Relevant logs
+      description: Paste relevant lines from Settings → Application Logs or `docker logs inkarr`. Remove any private domains or credentials first.
+      render: text

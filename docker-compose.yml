@@ -1,13 +1,18 @@
 services:
   inkarr:
-    build: .
+    image: ghcr.io/johnkattenhorn/inkarr:latest
+    # Uncomment to build from source instead of pulling GHCR:
+    # build: .
     container_name: inkarr
     restart: unless-stopped
     ports:
       - "5058:5058"
+    environment:
+      TZ: Europe/London
+      Inkarr__DataDir: /data
+      Inkarr__LibraryDir: /ebooks
     volumes:
       - ./data:/data
       - /path/to/ebooks:/ebooks
-    environment:
-      Inkarr__DataDir: /data
-      Inkarr__LibraryDir: /ebooks
+      # Optional: mount download client folder when using direct Prowlarr/Newznab grabs
+      # - /path/to/downloads:/downloads
