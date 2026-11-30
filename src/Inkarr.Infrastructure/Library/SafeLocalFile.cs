@@ -28,6 +28,35 @@ public static class SafeLocalFile
         return fullPath;
     }
 
+    public static ErrorOr<Success> VerifyEpubContent(string filePath)
+    {
+        if (!SafeFilePath.IsEmbeddedReaderExtension(filePath))
+        {
+            return Error.Validation(
+                "reader.unsupported_format",
+                "The built-in Inkarr reader supports EPUB files only.");
+        }
+
+        try
+        {
+            Span<byte> header = stackalloc byte[4];
+            using var stream = File.OpenRead(filePath);
+            var read = stream.Read(header);
+            if (!SafeFilePath.HasValidEpubMagicBytes(header[..read]))
+            {
+                return Error.Validation(
+                    "reader.invalid_epub",
+                    "The file content does not match a valid EPUB archive.");
+            }
+
+            return Result.Success;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            return Error.NotFound("file.unreadable", "Unable to read the eBook file from disk.");
+        }
+    }
+
     public static ErrorOr<Success> VerifyKindleContent(string filePath)
     {
         try

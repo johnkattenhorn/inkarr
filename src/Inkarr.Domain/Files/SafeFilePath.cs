@@ -109,16 +109,26 @@ public static class SafeFilePath
     public static bool IsEbookExtension(string filePath) =>
         AllowedEbookExtensions.Contains(Path.GetExtension(filePath));
 
+    public static bool IsEmbeddedReaderExtension(string filePath)
+    {
+        var ext = Path.GetExtension(filePath);
+        return string.Equals(ext, ".epub", StringComparison.OrdinalIgnoreCase)
+            || string.Equals(ext, ".kepub", StringComparison.OrdinalIgnoreCase);
+    }
+
+    public static bool HasValidEpubMagicBytes(ReadOnlySpan<byte> header) =>
+        header.Length >= 4
+        && header[0] == 0x50
+        && header[1] == 0x4B
+        && header[2] == 0x03
+        && header[3] == 0x04;
+
     public static bool HasValidKindleMagicBytes(ReadOnlySpan<byte> header, string filePath)
     {
         var ext = Path.GetExtension(filePath);
         if (string.Equals(ext, ".epub", StringComparison.OrdinalIgnoreCase))
         {
-            return header.Length >= 4
-                && header[0] == 0x50
-                && header[1] == 0x4B
-                && header[2] == 0x03
-                && header[3] == 0x04;
+            return HasValidEpubMagicBytes(header);
         }
 
         if (string.Equals(ext, ".pdf", StringComparison.OrdinalIgnoreCase))

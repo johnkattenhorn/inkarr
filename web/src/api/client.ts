@@ -376,3 +376,32 @@ export const sendBookToKindle = (bookRef: string) =>
       params: { path: { bookRef } },
     }),
   );
+
+export type ReadingProgressItem = components['schemas']['ReadingProgressDto'];
+
+export const fetchReadingProgressList = (limit = 12, signal?: AbortSignal) =>
+  unwrap(() =>
+    apiClient.GET('/api/reader/progress', {
+      params: { query: { limit } },
+      signal,
+    }),
+  );
+
+export const fetchReadingProgress = (bookKey: string, signal?: AbortSignal) =>
+  unwrap(() =>
+    apiClient.GET('/api/reader/progress/{bookKey}', {
+      params: { path: { bookKey } },
+      signal,
+    }),
+  );
+
+export const saveReadingProgress = (
+  bookKey: string,
+  body: components['schemas']['ReaderEndpointsSaveProgressBody'],
+) =>
+  unwrap(() =>
+    apiClient.PUT('/api/reader/progress/{bookKey}', {
+      params: { path: { bookKey } },
+      body,
+    }),
+  );

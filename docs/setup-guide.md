@@ -70,6 +70,10 @@ Every signed-in user can open **My Reader** in the sidebar to generate a persona
 2. Household members add their `@kindle.com` address on **My Reader** (and optionally enable **Auto-send completed requests to Kindle**) and whitelist Inkarr's From address in Amazon's Approved Personal Document E-mail List.
 3. Inkarr sends EPUB and PDF files up to the configured attachment cap (default 45 MB).
 
+### Built-in PWA EPUB Reader
+
+Any available `.epub` or `.kepub` file in `Inkarr__LibraryDir` can also be read directly in Inkarr on phones, tablets, or desktops via **Read in Inkarr** on the Book Detail page. Inkarr syncs per-user reading position (`CFI` and percentage) in SQLite to power the **Continue Reading** row on **Discover**, supports Light/Sepia/Dark themes, font size/line-spacing preferences, a Table of Contents drawer, and optional **Save Offline** caching in browser Cache Storage.
+
 ## 6. Audiobook Companion (Spokarr)
 
 If you also run [Spokarr](https://github.com/BlugDeg/Spokarr) for audiobooks:

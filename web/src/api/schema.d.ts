@@ -603,6 +603,58 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/reader/progress": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lists the signed-in user's recent reading progress entries for Continue Reading. */
+        get: operations["ListReadingProgress"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/reader/progress/{bookKey}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Returns the signed-in user's saved reading progress for a single book. */
+        get: operations["GetReadingProgress"];
+        /** Creates or updates the signed-in user's reading progress for a single book. */
+        put: operations["SaveReadingProgress"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/reader/books/{bookRef}/file": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Streams a validated EPUB file with ETag and byte-range support for the embedded reader. */
+        get: operations["GetReaderBookFile"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/invites": {
         parameters: {
             query?: never;
@@ -1281,6 +1333,9 @@ export interface components {
             hidePasswordForm: boolean;
             autoLaunch: boolean;
         };
+        GetReadingProgressResponse: {
+            progress: components["schemas"]["ReadingProgressDto"];
+        };
         GetRecentLogsResponse: {
             entries: components["schemas"]["LogEntryDto"][];
         };
@@ -1384,6 +1439,9 @@ export interface components {
         ListReadingListResponse: {
             entries: components["schemas"]["ReadingListEntryDto"][];
         };
+        ListReadingProgressResponse: {
+            items: components["schemas"]["ReadingProgressDto"][];
+        };
         ListUsersResponse: {
             users: components["schemas"]["ListUsersUserRow"][];
         };
@@ -1412,6 +1470,16 @@ export interface components {
             /** @default false */
             updateKindleSettings: boolean;
         };
+        ReaderEndpointsSaveProgressBody: {
+            bookRef: string;
+            title: string;
+            primaryAuthor: string;
+            coverImage: null | string;
+            cfi: string;
+            /** Format: double */
+            fraction: number;
+            chapterLabel: null | string;
+        };
         ReadingListEndpointsImportGoodreadsBody: {
             csvContent: string;
             /** @default true */
@@ -1437,6 +1505,19 @@ export interface components {
         };
         /** Format: uuid */
         ReadingListEntryId: string;
+        ReadingProgressDto: {
+            bookKey: string;
+            bookRef: string;
+            title: string;
+            primaryAuthor: string;
+            coverImage: null | string;
+            cfi: string;
+            /** Format: double */
+            fraction: number;
+            chapterLabel: null | string;
+            /** Format: date-time */
+            updatedAt: string;
+        };
         RequestBookAudiobookResponse: {
             requestId: string;
             asin: string;
@@ -1496,6 +1577,9 @@ export interface components {
         RotateOpdsTokenResponse: {
             token: string;
             profile: components["schemas"]["GetMyReaderProfileResponse"];
+        };
+        SaveReadingProgressResponse: {
+            progress: components["schemas"]["ReadingProgressDto"];
         };
         ScoredRelease: {
             releaseKey: string;
@@ -2676,6 +2760,96 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["RevokeOpdsTokenResponse"];
                 };
+            };
+        };
+    };
+    ListReadingProgress: {
+        parameters: {
+            query?: {
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ListReadingProgressResponse"];
+                };
+            };
+        };
+    };
+    GetReadingProgress: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                bookKey: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GetReadingProgressResponse"];
+                };
+            };
+        };
+    };
+    SaveReadingProgress: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                bookKey: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReaderEndpointsSaveProgressBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SaveReadingProgressResponse"];
+                };
+            };
+        };
+    };
+    GetReaderBookFile: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                bookRef: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

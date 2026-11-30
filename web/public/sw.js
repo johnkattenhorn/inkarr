@@ -1,4 +1,5 @@
-const CACHE_NAME = 'inkarr-shell-v2';
+const CACHE_NAME = 'inkarr-shell-v3';
+const PRESERVED_CACHES = new Set([CACHE_NAME, 'inkarr-offline-books-v1']);
 const SHELL_ASSETS = [
   '/',
   '/index.html',
@@ -21,7 +22,7 @@ self.addEventListener('activate', (event) => {
     caches
       .keys()
       .then((keys) =>
-        Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k))),
+        Promise.all(keys.filter((k) => !PRESERVED_CACHES.has(k)).map((k) => caches.delete(k))),
       )
       .then(() => self.clients.claim()),
   );

@@ -62,7 +62,7 @@ internal sealed class SystemEndpointsTests : IAsyncDisposable
         await Assert.That(response.StatusCode).IsEqualTo(HttpStatusCode.OK);
         var csp = string.Join(" ", response.Headers.GetValues("Content-Security-Policy"));
         await Assert.That(csp).Contains("script-src 'self'");
-        await Assert.That(csp).Contains("img-src 'self' data: https:");
+        await Assert.That(csp).Contains("img-src 'self' data: blob: https:");
         await Assert.That(csp).DoesNotContain("default-src 'none'");
         await Assert.That(response.Headers.Contains("Cross-Origin-Embedder-Policy")).IsFalse();
     }

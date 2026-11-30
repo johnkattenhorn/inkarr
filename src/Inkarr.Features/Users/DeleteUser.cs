@@ -42,6 +42,10 @@ public static class DeleteUser
                 .Where(p => p.UserId == user.Id)
                 .ExecuteDeleteAsync(cancellationToken);
 
+            await db.ReadingProgress
+                .Where(p => p.UserId == user.Id)
+                .ExecuteDeleteAsync(cancellationToken);
+
             db.Users.Remove(user);
             await db.SaveChangesAsync(cancellationToken);
 

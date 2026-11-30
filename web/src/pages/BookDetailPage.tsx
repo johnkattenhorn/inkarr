@@ -65,9 +65,13 @@ function AvailableBookActions({ book, busy, onFeedback }: AvailableBookActionsPr
   const profile = profileQuery.data?.ok ? profileQuery.data.data : null;
   const isKindleFormat =
     !status.downloadFormat || status.downloadFormat === 'EPUB' || status.downloadFormat === 'PDF';
+  const isEmbeddedReaderFormat =
+    !status.downloadFormat || status.downloadFormat === 'EPUB' || status.downloadFormat === 'KEPUB';
+  const showReadInInkarr = Boolean(status.canDownload && isEmbeddedReaderFormat);
   const showKindleButton = Boolean(
     status.canDownload && isKindleFormat && profile?.smtpEnabled && profile.kindleEmail,
   );
+  const readerHref = `#/read/${encodeURIComponent(book.ref)}`;
 
   async function handleShareToReader() {
     setSharing(true);
@@ -96,10 +100,15 @@ function AvailableBookActions({ book, busy, onFeedback }: AvailableBookActionsPr
       )}
       {status.canDownload && (
         <>
+          {showReadInInkarr && (
+            <a href={readerHref} className={status.readLink ? 'btn btn-ghost' : 'btn btn-primary'}>
+              Read in Inkarr
+            </a>
+          )}
           {showShareButton && (
             <button
               type="button"
-              className={status.readLink ? 'btn btn-ghost' : 'btn btn-primary'}
+              className={status.readLink || showReadInInkarr ? 'btn btn-ghost' : 'btn btn-primary'}
               disabled={busy || sharing || kindleMutation.isPending}
               onClick={() => void handleShareToReader()}
             >
@@ -118,7 +127,11 @@ function AvailableBookActions({ book, busy, onFeedback }: AvailableBookActionsPr
           )}
           <a
             href={downloadUrl}
-            className={status.readLink || showShareButton ? 'btn btn-ghost' : 'btn btn-primary'}
+            className={
+              status.readLink || showReadInInkarr || showShareButton
+                ? 'btn btn-ghost'
+                : 'btn btn-primary'
+            }
           >
             {downloadLabel}
           </a>

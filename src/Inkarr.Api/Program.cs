@@ -103,9 +103,10 @@ app.UseWhen(
         {
             csp.AddDefaultSrc().Self();
             csp.AddScriptSrc().Self();
-            csp.AddStyleSrc().Self().UnsafeInline();
-            csp.AddImgSrc().Self().Data().From("https:");
-            csp.AddFontSrc().Self().Data();
+            csp.AddStyleSrc().Self().UnsafeInline().Blob();
+            csp.AddImgSrc().Self().Data().Blob().From("https:");
+            csp.AddFontSrc().Self().Data().Blob();
+            csp.AddFrameSrc().Self().Blob();
             csp.AddConnectSrc().Self();
             csp.AddManifestSrc().Self();
             csp.AddWorkerSrc().Self();
@@ -126,6 +127,7 @@ app.MapFollowEndpoints();
 app.MapReadingListEndpoints();
 app.MapUserEndpoints();
 app.MapProfileEndpoints();
+app.MapReaderEndpoints();
 app.MapOpdsEndpoints();
 app.MapInviteEndpoints();
 app.MapSettingsEndpoints();

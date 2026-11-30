@@ -51,7 +51,28 @@ internal static class SqliteSchemaUpgrader
         await EnsureSpokarrTableAsync(db, cancellationToken);
         await EnsureReaderProfileTableAsync(db, cancellationToken);
         await EnsureSmtpTableAsync(db, cancellationToken);
+        await EnsureReadingProgressTableAsync(db, cancellationToken);
     }
+
+    private static Task<int> EnsureReadingProgressTableAsync(InkarrDbContext db, CancellationToken cancellationToken) =>
+        db.Database.ExecuteSqlRawAsync(
+            """
+            CREATE TABLE IF NOT EXISTS "reading_progress" (
+                "UserId" TEXT NOT NULL,
+                "BookKey" TEXT NOT NULL,
+                "BookRef" TEXT NOT NULL,
+                "Title" TEXT NOT NULL,
+                "PrimaryAuthor" TEXT NOT NULL,
+                "CoverImage" TEXT NULL,
+                "Cfi" TEXT NOT NULL DEFAULT '',
+                "Fraction" REAL NOT NULL DEFAULT 0,
+                "ChapterLabel" TEXT NULL,
+                "UpdatedAt" TEXT NOT NULL,
+                CONSTRAINT "PK_reading_progress" PRIMARY KEY ("UserId", "BookKey")
+            );
+            CREATE INDEX IF NOT EXISTS "IX_reading_progress_UserId" ON "reading_progress" ("UserId");
+            """,
+            cancellationToken);
 
     private static Task<int> EnsureSmtpTableAsync(InkarrDbContext db, CancellationToken cancellationToken) =>
         db.Database.ExecuteSqlRawAsync(

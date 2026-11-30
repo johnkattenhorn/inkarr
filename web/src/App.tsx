@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { fetchSystemStatus, logoutSession, type UserSummary } from './api/client.ts';
 import { BookDetailPage } from './pages/BookDetailPage.tsx';
@@ -14,6 +14,8 @@ import { SearchPage } from './pages/SearchPage.tsx';
 import { SettingsPage } from './pages/SettingsPage.tsx';
 import { SetupPage } from './pages/SetupPage.tsx';
 import { UsersPage } from './pages/UsersPage.tsx';
+
+const LazyReaderPage = lazy(() => import('./pages/ReaderPage.tsx'));
 
 function readRoute(): string {
   return window.location.hash.replace(/^#/, '') || '/';
@@ -52,6 +54,17 @@ function renderAuthenticatedView(route: string, user: UserSummary) {
     return <SettingsPage />;
   }
   return <DiscoverPage />;
+}
+
+function getActiveNav(route: string): string {
+  if (route.startsWith('/requests')) return 'requests';
+  if (route.startsWith('/follows')) return 'follows';
+  if (route.startsWith('/reading-list')) return 'reading-list';
+  if (route.startsWith('/profile')) return 'profile';
+  if (route.startsWith('/users')) return 'users';
+  if (route.startsWith('/settings')) return 'settings';
+  if (route.startsWith('/search')) return 'search';
+  return 'discover';
 }
 
 export function App() {
@@ -126,21 +139,24 @@ export function App() {
   }
 
   const user = status.user;
-  const activeNav = route.startsWith('/requests')
-    ? 'requests'
-    : route.startsWith('/follows')
-      ? 'follows'
-      : route.startsWith('/reading-list')
-        ? 'reading-list'
-        : route.startsWith('/profile')
-          ? 'profile'
-          : route.startsWith('/users')
-            ? 'users'
-            : route.startsWith('/settings')
-              ? 'settings'
-              : route.startsWith('/search')
-                ? 'search'
-                : 'discover';
+  const [routePath = '/'] = route.split('?');
+  const readMatch = /^\/read\/(.+)$/.exec(routePath);
+  if (readMatch?.[1]) {
+    const targetBookRef = decodeURIComponent(readMatch[1]);
+    return (
+      <Suspense
+        fallback={
+          <div className="auth-layout">
+            <p className="muted">Loading Inkarr Reader…</p>
+          </div>
+        }
+      >
+        <LazyReaderPage bookRef={targetBookRef} />
+      </Suspense>
+    );
+  }
+
+  const activeNav = getActiveNav(route);
 
   return (
     <div className="shell">

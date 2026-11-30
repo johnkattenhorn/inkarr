@@ -85,6 +85,7 @@ describe('App', () => {
           sso: null,
         }),
       ),
+      http.get('*/api/reader/progress', () => HttpResponse.json({ items: [] })),
       http.get('*/api/catalog/discover', () =>
         HttpResponse.json({
           primaryProvider: 'Hardcover',
