@@ -109,7 +109,7 @@ public static class GetOpdsFeed
             int requestedPageSize)
         {
             var pageSize = Math.Clamp(requestedPageSize, 1, 100);
-            var page = Math.Max(1, requestedPage);
+            var page = Math.Clamp(requestedPage, 1, 100_000);
             var sorted = allEntries.OrderBy(static e => e.Title, StringComparer.OrdinalIgnoreCase).ToList();
             var skip = (page - 1) * pageSize;
             var slice = sorted.Skip(skip).Take(pageSize).ToArray();

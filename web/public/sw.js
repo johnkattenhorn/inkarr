@@ -32,7 +32,9 @@ self.addEventListener('fetch', (event) => {
   if (
     event.request.method !== 'GET' ||
     url.origin !== self.location.origin ||
-    url.pathname.startsWith('/api/')
+    url.pathname.startsWith('/api/') ||
+    url.pathname === '/opds' ||
+    url.pathname.startsWith('/opds/')
   ) {
     return;
   }
@@ -40,7 +42,10 @@ self.addEventListener('fetch', (event) => {
   event.respondWith(
     fetch(event.request)
       .then((response) => {
-        if (response.ok && url.origin === self.location.origin) {
+        const cacheControl = (response.headers.get('cache-control') ?? '').toLowerCase();
+        const isPrivateOrNoStore =
+          cacheControl.includes('no-store') || cacheControl.includes('private');
+        if (response.ok && url.origin === self.location.origin && !isPrivateOrNoStore) {
           const clone = response.clone();
           void caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone));
         }

@@ -28,16 +28,17 @@ public static class AuthenticateOpdsUser
         {
             var ipKey = string.IsNullOrWhiteSpace(request.RemoteIp) ? "unknown" : request.RemoteIp.Trim();
             var normalizedUser = request.Username.Trim().ToUpperInvariant();
+            var scopedUserKey = string.IsNullOrEmpty(normalizedUser) ? string.Empty : $"{ipKey}:{normalizedUser}";
 
             if (rateLimiter.IsBlocked("opds-ip", ipKey, MaxIpAttempts, Window)
-                || (!string.IsNullOrEmpty(normalizedUser) && rateLimiter.IsBlocked("opds-user", normalizedUser, MaxUserAttempts, Window)))
+                || (!string.IsNullOrEmpty(scopedUserKey) && rateLimiter.IsBlocked("opds-user", scopedUserKey, MaxUserAttempts, Window)))
             {
                 return Error.Custom(429, "opds.rate_limited", "Too many failed OPDS authentication attempts. Try again later.");
             }
 
             if (string.IsNullOrEmpty(normalizedUser) || string.IsNullOrWhiteSpace(request.Token))
             {
-                RecordFailure(ipKey, normalizedUser);
+                RecordFailure(ipKey, scopedUserKey);
                 return Error.Unauthorized("opds.unauthorized", "Invalid OPDS credentials.");
             }
 
@@ -46,7 +47,7 @@ public static class AuthenticateOpdsUser
                 .FirstOrDefaultAsync(u => u.NormalizedUsername == normalizedUser, cancellationToken);
             if (user is null || user.IsDisabled)
             {
-                RecordFailure(ipKey, normalizedUser);
+                RecordFailure(ipKey, scopedUserKey);
                 return Error.Unauthorized("opds.unauthorized", "Invalid OPDS credentials.");
             }
 
@@ -55,7 +56,7 @@ public static class AuthenticateOpdsUser
                 .FirstOrDefaultAsync(p => p.UserId == user.Id, cancellationToken);
             if (profile is null || string.IsNullOrEmpty(profile.OpdsTokenHash))
             {
-                RecordFailure(ipKey, normalizedUser);
+                RecordFailure(ipKey, scopedUserKey);
                 return Error.Unauthorized("opds.unauthorized", "Invalid OPDS credentials.");
             }
 
@@ -65,20 +66,20 @@ public static class AuthenticateOpdsUser
             if (presentedBytes.Length != storedBytes.Length
                 || !CryptographicOperations.FixedTimeEquals(presentedBytes, storedBytes))
             {
-                RecordFailure(ipKey, normalizedUser);
+                RecordFailure(ipKey, scopedUserKey);
                 return Error.Unauthorized("opds.unauthorized", "Invalid OPDS credentials.");
             }
 
-            rateLimiter.Reset("opds-user", normalizedUser);
+            rateLimiter.Reset("opds-user", scopedUserKey);
             return new Response(UserSummary.From(user));
         }
 
-        private void RecordFailure(string ipKey, string normalizedUser)
+        private void RecordFailure(string ipKey, string scopedUserKey)
         {
             rateLimiter.RecordAttempt("opds-ip", ipKey, Window);
-            if (!string.IsNullOrEmpty(normalizedUser))
+            if (!string.IsNullOrEmpty(scopedUserKey))
             {
-                rateLimiter.RecordAttempt("opds-user", normalizedUser, Window);
+                rateLimiter.RecordAttempt("opds-user", scopedUserKey, Window);
             }
         }
     }

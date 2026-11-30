@@ -48,7 +48,7 @@ internal static class OpdsEndpoints
         IHandler<AuthenticateOpdsUser.Request, AuthenticateOpdsUser.Response> authHandler,
         CancellationToken cancellationToken)
     {
-        httpContext.Response.Headers.CacheControl = "private, no-store";
+        ApplyOpdsSecurityHeaders(httpContext);
         var auth = await AuthenticateAsync(httpContext, authHandler, cancellationToken);
         return auth.IsError
             ? BuildAuthFailure(httpContext, auth.Errors)
@@ -65,15 +65,16 @@ internal static class OpdsEndpoints
         IHandler<GetOpdsFeed.Request, GetOpdsFeed.Response> feedHandler,
         CancellationToken cancellationToken)
     {
-        httpContext.Response.Headers.CacheControl = "private, no-store";
+        ApplyOpdsSecurityHeaders(httpContext);
         var auth = await AuthenticateAsync(httpContext, authHandler, cancellationToken);
         if (auth.IsError)
         {
             return BuildAuthFailure(httpContext, auth.Errors);
         }
 
-        var baseUrl = $"{httpContext.Request.Scheme}://{httpContext.Request.Host}{httpContext.Request.PathBase}";
-        var req = new GetOpdsFeed.Request(auth.Value.Id, feedKind, baseUrl, query, page, pageSize);
+        // Root-relative links avoid trusting incoming Host or X-Forwarded-Proto headers.
+        var basePath = httpContext.Request.PathBase.ToUriComponent();
+        var req = new GetOpdsFeed.Request(auth.Value.Id, feedKind, basePath, query, page, pageSize);
         var result = await feedHandler.HandleAsync(req, cancellationToken);
         return result.Match<IResult>(
             static ok => TypedResults.Content(ok.Xml, ok.ContentType, Encoding.UTF8),
@@ -87,7 +88,7 @@ internal static class OpdsEndpoints
         IHandler<GetOpdsDownloadFile.Request, GetOpdsDownloadFile.Response> fileHandler,
         CancellationToken cancellationToken)
     {
-        httpContext.Response.Headers.CacheControl = "private, no-store";
+        ApplyOpdsSecurityHeaders(httpContext);
         var auth = await AuthenticateAsync(httpContext, authHandler, cancellationToken);
         if (auth.IsError)
         {
@@ -98,6 +99,13 @@ internal static class OpdsEndpoints
         return result.Match<IResult>(
             static file => TypedResults.PhysicalFile(file.FullPath, file.ContentType, file.FileName, enableRangeProcessing: true),
             static errors => errors.ToProblem());
+    }
+
+    private static void ApplyOpdsSecurityHeaders(HttpContext httpContext)
+    {
+        httpContext.Response.Headers.CacheControl = "private, no-store";
+        httpContext.Response.Headers.Pragma = "no-cache";
+        httpContext.Response.Headers.Vary = HeaderNames.Authorization;
     }
 
     private static async Task<ErrorOr<UserSummary>> AuthenticateAsync(
@@ -120,7 +128,7 @@ internal static class OpdsEndpoints
         var isRateLimited = errors.Count > 0 && errors[0].NumericType == StatusCodes.Status429TooManyRequests;
         if (!isRateLimited)
         {
-            httpContext.Response.Headers[HeaderNames.WWWAuthenticate] = """Basic realm="Inkarr OPDS", charset="UTF-8" """;
+            httpContext.Response.Headers[HeaderNames.WWWAuthenticate] = "Basic realm=\"Inkarr OPDS\", charset=\"UTF-8\"";
         }
 
         return errors.ToProblem();

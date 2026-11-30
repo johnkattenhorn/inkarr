@@ -85,17 +85,21 @@ internal sealed class OpdsAndProfileEndpointsTests : IAsyncDisposable
         var acqHref = entry.Elements(Atom + "link")
             .Single(static l => string.Equals((string?)l.Attribute("rel"), "http://opds-spec.org/acquisition", StringComparison.Ordinal))
             .Attribute("href")!.Value;
+        await Assert.That(acqHref.StartsWith("/opds/books/", StringComparison.Ordinal)).IsTrue();
 
-        using var dlRes = await client.GetAsync(new Uri(acqHref, UriKind.Absolute));
+        await VerifyDownloadSearchAndRevokeAsync(owner, client, acqHref, epubBytes);
+    }
+
+    private static async Task VerifyDownloadSearchAndRevokeAsync(
+        HttpClient owner,
+        HttpClient client,
+        string acqHref,
+        byte[] epubBytes)
+    {
+        using var dlRes = await client.GetAsync(new Uri(acqHref, UriKind.Relative));
         await Assert.That(dlRes.StatusCode).IsEqualTo(HttpStatusCode.OK);
         await Assert.That(dlRes.Content.Headers.ContentType?.MediaType).IsEqualTo("application/epub+zip");
         await Assert.That(await dlRes.Content.ReadAsByteArrayAsync()).IsEquivalentTo(epubBytes);
-
-        await VerifySearchOpenSearchAndRevokeAsync(owner, client);
-    }
-
-    private static async Task VerifySearchOpenSearchAndRevokeAsync(HttpClient owner, HttpClient client)
-    {
         // Search and OpenSearch description work with same token.
         using var searchRes = await client.GetAsync(new Uri("/opds/search?q=Dune", UriKind.Relative));
         await Assert.That(searchRes.StatusCode).IsEqualTo(HttpStatusCode.OK);
